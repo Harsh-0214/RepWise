@@ -1,7 +1,7 @@
 """The exercise library: built-in lifts everyone sees, plus each user's own custom ones."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 import psycopg
 from fastapi import APIRouter, HTTPException, Query, status
@@ -39,10 +39,10 @@ class CreateExerciseRequest(BaseModel):
 def list_exercises(
     user: CurrentUser,
     db: Db,
-    q: str | None = Query(default=None, max_length=80, description="Search by name"),
+    q: Annotated[str | None, Query(max_length=80, description="Search by name")] = None,
     muscle: MuscleGroup | None = None,
-    limit: int = Query(default=200, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
+    limit: Annotated[int, Query(ge=1, le=500)] = 200,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[Exercise]:
     # "%s IS NULL OR ..." makes each filter optional while keeping one fixed, parameterized query.
     # ILIKE is a case-insensitive match; the user's text is a parameter, never part of the SQL.

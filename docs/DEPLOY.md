@@ -10,6 +10,7 @@ Goal: **$0 a month.** The web app goes on Vercel's free Hobby plan. The API and 
 | API (FastAPI) | Cloud Run service `repwise-api` | 2M requests/month |
 | Database (Postgres 17) | Docker on an e2-micro VM `repwise-db` | 1 e2-micro + 30 GB standard disk in us-west1, us-central1 or us-east1 |
 | API Docker image | Artifact Registry | 0.5 GB storage |
+| Building the image | Cloud Build, default pool | 2,500 build-minutes/month on e2-standard-2 (one build is about 2 minutes) |
 | Database URL | Secret Manager | 6 secret versions |
 
 ## Staying at $0 on Google Cloud
@@ -23,12 +24,13 @@ Goal: **$0 a month.** The web app goes on Vercel's free Hobby plan. The API and 
   - The VM has **no external IP**, which would cost about $3.65 a month. You SSH in through Google's free IAP tunnel instead.
   - Cloud Run has `--max-instances=1`, so traffic can't scale it up into paid usage.
   - Artifact Registry keeps only the 2 newest images, so storage stays under 0.5 GB.
+  - Cloud Build runs on the **default pool** with its default machine. Never pass `--machine-type` or a private worker pool; only the default e2-standard-2 is in the free minutes.
 - Don't create Cloud SQL, load balancers, Cloud NAT or static IPs. None of them are free.
 - Once a month, check **Billing > Reports** in the console. It should show $0.00.
 
 The web app's `web/Dockerfile` is kept, so the web app can move to Cloud Run later if you want everything on GCP.
 
-Install the [gcloud CLI](https://cloud.google.com/sdk/docs/install) and Docker first. Commands assume a Mac/Linux shell.
+Install the [gcloud CLI](https://cloud.google.com/sdk/docs/install) first. You don't need Docker on your computer: Cloud Build builds the API image in Google Cloud. Commands assume a Mac/Linux shell.
 
 ## 1. Project, billing and budget alert
 
@@ -44,7 +46,8 @@ In the console: **Billing** > link the project to your billing account (this is 
 
 ```bash
 gcloud services enable run.googleapis.com compute.googleapis.com \
-  artifactregistry.googleapis.com secretmanager.googleapis.com iap.googleapis.com
+  artifactregistry.googleapis.com secretmanager.googleapis.com iap.googleapis.com \
+  cloudbuild.googleapis.com
 ```
 
 ## 2. Database VM
@@ -100,7 +103,6 @@ gcloud artifacts repositories create repwise --repository-format=docker --locati
 gcloud artifacts repositories set-cleanup-policies repwise --location=us-central1 \
   --policy=<(echo '[{"name":"keep-2","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":2}},
                     {"name":"delete-old","action":{"type":"Delete"},"condition":{"olderThan":"1d"}}]')
-gcloud auth configure-docker us-central1-docker.pkg.dev
 ```
 
 ## 4. Secrets
@@ -118,11 +120,11 @@ gcloud secrets add-iam-policy-binding database-url \
 
 ## 5. API on Cloud Run
 
-From the repo root (on an Apple Silicon Mac keep `--platform linux/amd64`):
+From the repo root. `gcloud builds submit` uploads the `api/` folder (minus what `api/.gcloudignore` lists), builds the Dockerfile in Cloud Build and pushes the image to Artifact Registry:
 
 ```bash
 REG=us-central1-docker.pkg.dev/$(gcloud config get project)/repwise
-docker build --platform linux/amd64 -t $REG/api ./api && docker push $REG/api
+gcloud builds submit ./api --tag=$REG/api --region=us-central1
 
 gcloud run deploy repwise-api --image=$REG/api \
   --allow-unauthenticated \
@@ -162,4 +164,12 @@ Open your Vercel URL. It should say **API is up**.
 
 ## Redeploying
 
-The web app redeploys on its own. For the API, repeat the `docker build`, `docker push` and `gcloud run deploy` lines from step 5. Automating this from GitHub Actions comes in a later milestone.
+The web app redeploys on its own. For the API, from the repo root on `main`:
+
+```bash
+REG=us-central1-docker.pkg.dev/$(gcloud config get project)/repwise
+gcloud builds submit ./api --tag=$REG/api --region=us-central1
+gcloud run deploy repwise-api --image=$REG/api --region=us-central1
+```
+
+Leaving out the other flags keeps every existing setting (scaling, secrets, network). The container applies new migrations when it starts. Automating this from GitHub Actions comes in a later milestone.

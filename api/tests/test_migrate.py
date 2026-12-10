@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import psycopg
+from psycopg.rows import dict_row
 
 from app.migrate import apply_migrations, pending_migrations
 
@@ -43,3 +44,15 @@ def test_failed_migration_is_rolled_back(db_conn: psycopg.Connection, tmp_path: 
     ).fetchall()
     assert ("half_done",) not in tables
     assert db_conn.execute("SELECT count(*) FROM schema_migrations").fetchone() == (0,)
+
+
+def test_second_run_works_on_a_dict_row_connection(
+    db_conn: psycopg.Connection, tmp_path: Path
+) -> None:
+    # The real runner opens its connection with dict rows (app.db.connect). A second start of
+    # the API, with migrations already recorded, must still work.
+    (tmp_path / "0001_create_things.sql").write_text("CREATE TABLE things (id SERIAL PRIMARY KEY);")
+    apply_migrations(db_conn, tmp_path)
+    db_conn.row_factory = dict_row
+
+    assert apply_migrations(db_conn, tmp_path) == []

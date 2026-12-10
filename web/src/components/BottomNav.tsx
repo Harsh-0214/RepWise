@@ -8,6 +8,7 @@ import styles from "./BottomNav.module.css";
 
 const TABS = [
   { href: "/", label: "Home" },
+  { href: "/workout", label: "Workout" },
   { href: "/exercises", label: "Exercises" },
   { href: "/profile", label: "Profile" },
 ];

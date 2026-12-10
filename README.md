@@ -6,13 +6,16 @@ A gym and health tracker you can install on your phone: log workouts and health 
 
 **Live app:** https://repwise-rust.vercel.app · **API docs:** https://repwise-api-849004478098.us-central1.run.app/docs
 
-> **Status: Milestone 1 (accounts and exercise library).** You can sign up, log in, browse and search 134 built-in exercises, add your own, change your settings, export your data and delete your account.
+> **Status: Milestone 2 (workout logging).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), finish and save it, export your data and delete your account.
 
 ## Features so far
 
 - **Accounts:** sign up and log in with email and password. You stay signed in for 30 days on that device.
 - **Exercise library:** 134 common lifts, searchable by name and filterable by muscle group. Add custom exercises that only you can see.
-- **Profile:** name, kg or lb, main goal, time zone.
+- **Workout templates:** save a routine like "Push day" with target sets and a rep range for each exercise.
+- **Workout logging:** start empty or from a template, log weight × reps (optional RPE, warm-up flag) with the last set's numbers pre-filled and ± plate buttons, delete a mistake, add exercises on the fly, and finish to save. Sets appear on screen instantly and save in the background.
+- **Rest timer:** starts after every set (90 s, adjust ±15 s), keeps correct time if the phone sleeps, and vibrates when rest is over.
+- **Profile:** name, kg or lb, main goal, time zone. Weights are stored in kg and shown in your unit.
 - **Your data:** download everything as a JSON file, or delete your account and all its data.
 
 ## Tech stack
@@ -70,10 +73,25 @@ Full interactive docs at `/docs` on the API. Everything except `/health` and `/a
 | `DELETE /me` | Delete your account and all its data (needs your password) |
 | `GET /exercises?q=&muscle=&limit=&offset=` | Built-in plus your custom exercises |
 | `POST /exercises` | Add a custom exercise |
+| `GET /templates` · `POST /templates` | List or create workout templates |
+| `GET/PATCH/DELETE /templates/{id}` | Read, rename or change exercises, delete |
+| `POST /workouts` | Start a workout (optionally from a template) |
+| `GET /workouts/active` | The workout in progress, or `null` |
+| `GET /workouts?from=&to=&limit=&offset=` | Finished workouts, newest first |
+| `GET/PATCH/DELETE /workouts/{id}` | Read, add notes or finish, delete |
+| `POST /workouts/{id}/sets` | Log a set |
+| `PATCH/DELETE /sets/{id}` | Fix or remove a set |
 
 ## Database
 
-Tables so far: `users`, `sessions`, `exercises`. Each change is a numbered file in [`api/migrations/`](api/migrations/).
+Tables so far: `users`, `sessions`, `exercises`, `workout_templates`, `template_exercises`, `workouts`, `workout_sets`. Each change is a numbered file in [`api/migrations/`](api/migrations/).
+
+Weights are stored in kilograms only (`weight_kg`), so every sum and comparison uses one unit; the web app converts for people who prefer pounds (`web/src/lib/units.ts`).
+
+Indexes, and the query each one serves:
+- `workouts (user_id, started_at)`: a user's workout history, newest first.
+- `workout_sets (exercise_id, completed_at)`: one exercise's sets over time, for progress charts.
+- `workout_sets (workout_id)`: all sets of one workout.
 
 ## Folder layout
 
@@ -83,7 +101,7 @@ api/                  FastAPI service
   app/auth.py         register, login, logout, and the "must be signed in" check
   app/security.py     password hashing and session tokens
   app/errors.py       one error format for every failure
-  app/routers/        the other endpoints, one file per area (users, exercises)
+  app/routers/        the other endpoints, one file per area (users, exercises, templates, workouts)
   app/config.py       reads settings from environment variables
   app/db.py           opens database connections
   app/migrate.py      applies the .sql files in migrations/
@@ -147,7 +165,7 @@ npm run build
 
 ## Database changes
 
-Add a new file in `api/migrations/` named with the next number, like `0003_add_workouts.sql`, containing plain SQL. It runs automatically when the API starts. To run it by hand: `cd api && python -m app.migrate`. Never edit a migration that has already run; add a new one.
+Add a new file in `api/migrations/` named with the next number, like `0004_add_body_metrics.sql`, containing plain SQL. It runs automatically when the API starts. To run it by hand: `cd api && python -m app.migrate`. Never edit a migration that has already run; add a new one.
 
 ## Settings
 
@@ -165,7 +183,7 @@ New to Google Cloud? [docs/GCP_NOTES.md](docs/GCP_NOTES.md) explains each GCP pi
 
 - [x] 0. Setup: monorepo, Docker Compose, CI
 - [x] 1. Accounts and exercise library
-- [ ] 2. Workout logging
+- [x] 2. Workout logging
 - [ ] 3. History and progress charts
 - [ ] 4. Health metrics
 - [ ] 5. AI coach with guardrails and tests
