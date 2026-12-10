@@ -1,158 +1,62 @@
-# Deploying Repwise
+# Deploying Repwise (free, no credit card)
 
-Goal: **$0 a month.** The web app goes on Vercel's free Hobby plan. The API and database go on Google Cloud's Always Free tier in **us-central1**.
+Three free services, none of which ask for a card:
 
-| Piece | Where | Free tier |
+| Piece | Where | Free plan |
 |---|---|---|
-| Web (Next.js) | Vercel, Hobby plan | Free for personal projects |
-| API (FastAPI) | Cloud Run service `repwise-api` | 2M requests/month |
-| Database (Postgres 17) | Docker on an e2-micro VM `repwise-db` | 1 e2-micro + 30 GB standard disk in us-west1, us-central1 or us-east1 |
-| API Docker image | Artifact Registry | 0.5 GB storage |
-| Database URL | Secret Manager | 6 secret versions |
+| Web app (Next.js) | **Vercel**, Hobby plan | Free for personal projects |
+| API (FastAPI, Docker) | **Render**, free web service | 750 hours/month, 512 MB RAM |
+| Database (Postgres) | **Neon**, free plan | 1 GB storage, 100 compute-hours/month |
 
-## Staying at $0 on Google Cloud
+## Staying at $0
 
-- **Google needs a credit card on file**, even for the free tier. You won't be charged as long as you stay inside the limits above, and this guide does.
-- **A budget alert is step 1.** It emails you as soon as anything starts costing money, even a few cents, so you can stop it right away. It's only a warning, though: Google doesn't stop services automatically when you hit it.
-- **These settings keep you inside the free tier. Don't change them:**
-  - Region **us-central1** for everything.
-  - The VM is an **e2-micro** with a **Standard persistent disk** of 30 GB or less. The console's default "Balanced" disk costs about $3 a month.
-  - The VM has **no external IP**, which would cost about $3.65 a month. You SSH in through Google's free IAP tunnel instead.
-  - Cloud Run has `--max-instances=1`, so traffic can't scale it up into paid usage.
-  - Artifact Registry keeps only the 2 newest images, so storage stays under 0.5 GB.
-- Don't create Cloud SQL, load balancers, Cloud NAT or static IPs. None of them are free.
-- Once a month, check **Billing > Reports** in the console. It should show $0.00.
+- **Don't add a payment method** to Render or Neon. Without one, they pause a free service when it hits a limit instead of charging you.
+- Leave every plan on **Free** or **Hobby**, and don't add paid add-ons.
+- **Cold starts:** a free Render service goes to sleep after 15 minutes with no traffic. The next request wakes it, which takes about a minute, and the page shows "Checking API…" until it's up. Neon also sleeps after 5 minutes idle, but wakes in under a second.
 
-The web app's `web/Dockerfile` is kept, so the web app can move to Cloud Run later if you want everything on GCP.
+Do the steps in this order, because each one needs a URL or string from the one before.
 
-Install the [gcloud CLI](https://cloud.google.com/sdk/docs/install) and Docker first. Commands assume a Mac/Linux shell.
+## 1. Database: Neon
 
-## 1. Project, billing and budget alert
+1. Sign up at https://neon.com (GitHub login works) and create a project named `repwise`. Pick a US East region, close to Render's default region.
+2. On the project dashboard, click **Connect** and copy the connection string. It looks like
+   `postgresql://user:password@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require`.
+   It contains the password, so keep it private and never commit it.
 
-```bash
-gcloud auth login
-gcloud projects create repwise-<something-unique>
-gcloud config set project repwise-<something-unique>
-gcloud config set compute/region us-central1
-gcloud config set compute/zone us-central1-a
-```
+## 2. API: Render
 
-In the console: **Billing** > link the project to your billing account (this is where the card goes). Then **Billing > Budgets & alerts** > create a budget of **$1** with alert thresholds at 1%, 50% and 100%, so you get an email the moment anything costs money.
+1. Sign up at https://render.com with GitHub, choose **New > Web Service**, and pick the `RepWise` repo.
+2. Settings:
+   - **Name:** `repwise-api`
+   - **Root Directory:** `api`
+   - **Language / Runtime:** Docker (it uses `api/Dockerfile`)
+   - **Region:** Ohio (US East), close to Neon
+   - **Instance Type:** Free
+   - **Health Check Path:** `/health`
+3. **Environment Variables:**
+   - `DATABASE_URL` = the Neon string from step 1
+   - `CORS_ORIGINS` = `http://localhost:3000` for now
+4. Click **Deploy**. On start, the container runs the database migrations, then the API. When the log says it's live, open `https://repwise-api.onrender.com/health` (your URL is shown at the top) and check you see `{"status":"ok"}`.
 
-```bash
-gcloud services enable run.googleapis.com compute.googleapis.com \
-  artifactregistry.googleapis.com secretmanager.googleapis.com iap.googleapis.com
-```
-
-## 2. Database VM
-
-```bash
-# Let VMs without a public IP reach Google services (needed to pull the Postgres image).
-gcloud compute networks subnets update default --region=us-central1 --enable-private-ip-google-access
-
-# The free VM: e2-micro, Container-Optimized OS (Docker preinstalled), standard disk, no public IP.
-gcloud compute instances create repwise-db \
-  --machine-type=e2-micro \
-  --image-family=cos-stable --image-project=cos-cloud \
-  --boot-disk-size=30GB --boot-disk-type=pd-standard \
-  --no-address --tags=repwise-db
-
-# Allow SSH only through Google's IAP tunnel.
-gcloud compute firewall-rules create allow-iap-ssh \
-  --network=default --allow=tcp:22 --source-ranges=35.235.240.0/20 --target-tags=repwise-db
-
-# Allow Postgres only from inside the VPC (where Cloud Run connects from). Never from the internet.
-gcloud compute firewall-rules create allow-postgres-internal \
-  --network=default --allow=tcp:5432 --source-ranges=10.128.0.0/9 --target-tags=repwise-db
-```
-
-Pick a long random password (`openssl rand -hex 24`) and keep it handy. Then SSH in and start Postgres:
-
-```bash
-gcloud compute ssh repwise-db --tunnel-through-iap
-
-# On the VM:
-docker run -d --name postgres --restart=always \
-  -e POSTGRES_USER=repwise -e POSTGRES_DB=repwise \
-  -e POSTGRES_PASSWORD='<your password>' \
-  -v /mnt/stateful_partition/pgdata:/var/lib/postgresql/data \
-  -p 5432:5432 \
-  mirror.gcr.io/library/postgres:17
-docker logs postgres | tail -3     # should end with "database system is ready to accept connections"
-exit
-```
-
-`mirror.gcr.io` is Google's copy of Docker Hub, reachable without a public IP. `/mnt/stateful_partition` keeps the data across reboots.
-
-Note the VM's internal IP:
-
-```bash
-gcloud compute instances describe repwise-db --format='value(networkInterfaces[0].networkIP)'
-```
-
-## 3. Image registry
-
-```bash
-gcloud artifacts repositories create repwise --repository-format=docker --location=us-central1
-gcloud artifacts repositories set-cleanup-policies repwise --location=us-central1 \
-  --policy=<(echo '[{"name":"keep-2","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":2}},
-                    {"name":"delete-old","action":{"type":"Delete"},"condition":{"olderThan":"1d"}}]')
-gcloud auth configure-docker us-central1-docker.pkg.dev
-```
-
-## 4. Secrets
-
-```bash
-printf 'postgresql://repwise:<your password>@<internal IP>:5432/repwise' | \
-  gcloud secrets create database-url --data-file=-
-
-# Let Cloud Run's service account read it.
-PROJECT_NUMBER=$(gcloud projects describe $(gcloud config get project) --format='value(projectNumber)')
-gcloud secrets add-iam-policy-binding database-url \
-  --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
-  --role=roles/secretmanager.secretAccessor
-```
-
-## 5. API on Cloud Run
-
-From the repo root (on an Apple Silicon Mac keep `--platform linux/amd64`):
-
-```bash
-REG=us-central1-docker.pkg.dev/$(gcloud config get project)/repwise
-docker build --platform linux/amd64 -t $REG/api ./api && docker push $REG/api
-
-gcloud run deploy repwise-api --image=$REG/api \
-  --allow-unauthenticated \
-  --network=default --subnet=default --vpc-egress=private-ranges-only \
-  --set-secrets=DATABASE_URL=database-url:latest \
-  --set-env-vars=CORS_ORIGINS=http://localhost:3000 \
-  --max-instances=1
-```
-
-`--network/--subnet` (Direct VPC egress) is how Cloud Run reaches the VM's internal IP. `--max-instances=1` keeps it inside the free tier. The container runs migrations on start, then serves.
-
-Check it: open `<API URL>/health` and you should see `{"status":"ok"}`.
-
-## 6. Web on Vercel
+## 3. Web: Vercel
 
 Your Vercel project `repwise` is already linked to this repo. In Vercel, open **repwise > Settings**:
 
 1. **Build and Deployment > Root Directory** must be `web`.
-2. **Environment Variables**: add `NEXT_PUBLIC_API_URL` = the API URL from step 5 (no trailing slash), for Production and Preview.
-3. **Deployments**: redeploy the latest `main` deployment so it picks up the variable.
-4. **Deployment Protection**: if visitors are asked to log in to Vercel, set Vercel Authentication to apply to preview deployments only, so the production URL is public.
+2. **Environment Variables:** add `NEXT_PUBLIC_API_URL` = your Render URL (no trailing slash), for Production and Preview.
+3. **Deployments:** redeploy the latest `main` deployment so it picks up the variable.
+4. **Deployment Protection:** if visitors are asked to log in to Vercel, set Vercel Authentication to apply to preview deployments only, so your production URL is public.
 
-Every push to `main` redeploys the web app automatically, and every pull request gets a preview link.
+## 4. Connect them
 
-## 7. Connect them
+Back in Render, set `CORS_ORIGINS` to `http://localhost:3000,https://<your-app>.vercel.app` and save. Render redeploys by itself.
 
-```bash
-gcloud run services update repwise-api \
-  --update-env-vars=CORS_ORIGINS='http://localhost:3000,https://<your-app>.vercel.app'
-```
-
-Open your Vercel URL. It should say **API is up**.
+Open your Vercel URL. After up to a minute (Render waking up), it should say **API is up**.
 
 ## Redeploying
 
-The web app redeploys on its own. For the API, repeat the `docker build`, `docker push` and `gcloud run deploy` lines from step 5. Automating this from GitHub Actions comes in a later milestone.
+Nothing to do: every push to `main` redeploys both the web app (Vercel) and the API (Render).
+
+## Moving to Google Cloud later
+
+The API's Docker image runs unchanged on Google Cloud Run. [DEPLOY_GCP.md](DEPLOY_GCP.md) has the full $0 GCP setup, and [GCP_NOTES.md](GCP_NOTES.md) explains each GCP piece and common interview questions.
