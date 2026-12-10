@@ -176,7 +176,7 @@ function ActiveWorkout({ user, workout, setWorkout }: ActiveProps) {
       }
       localStorage.removeItem(storageKey);
       setWorkout(null);
-      router.push("/");
+      router.push(hasSets ? `/history/${workout.id}` : "/");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not finish");
     }

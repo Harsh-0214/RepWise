@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import { Suspense } from "react";
 import { AuthProvider } from "@/components/AuthProvider";
 import { BottomNav } from "@/components/BottomNav";
 import "./globals.css";
@@ -26,7 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <AuthProvider>
           {children}
-          <BottomNav />
+          {/* The nav reads the current URL, which is request-time data on dynamic routes. */}
+          <Suspense fallback={null}>
+            <BottomNav />
+          </Suspense>
         </AuthProvider>
       </body>
     </html>

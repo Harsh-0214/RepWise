@@ -100,3 +100,41 @@ export type WorkoutSummary = {
   exercise_names: string[];
   volume_kg: number;
 };
+
+export type SessionPoint = {
+  workout_id: number;
+  date: string; // YYYY-MM-DD
+  best_weight_kg: number;
+  best_reps: number;
+  estimated_1rm_kg: number;
+  volume_kg: number;
+  sets: { weight_kg: number; reps: number; is_warmup: boolean }[];
+};
+
+export type ExerciseProgress = {
+  exercise_id: number;
+  name: string;
+  muscle_group: MuscleGroup;
+  sessions: SessionPoint[];
+  records: {
+    heaviest_weight_kg: number | null;
+    best_estimated_1rm_kg: number | null;
+    most_reps: number | null;
+    best_session_volume_kg: number | null;
+  };
+};
+
+export type LoggedExercise = {
+  exercise_id: number;
+  name: string;
+  muscle_group: MuscleGroup;
+  session_count: number;
+  last_done: string;
+};
+
+export type WeekVolume = {
+  week_start: string;
+  muscle_group: MuscleGroup;
+  sets: number;
+  volume_kg: number;
+};
