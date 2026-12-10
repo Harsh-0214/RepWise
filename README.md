@@ -8,7 +8,7 @@ A gym and health tracker you can install on your phone: log workouts and health 
 
 **Live app:** https://repwise-rust.vercel.app · **API docs:** https://repwise-api-849004478098.us-central1.run.app/docs
 
-> **Status: Milestone 3 (history and progress).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), look back at past workouts, and see your records, estimated 1RM and weekly volume as charts.
+> **Status: Milestone 4 (health metrics).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), look back at past workouts, see your records and progress charts, and log bodyweight, sleep, water and body measurements with 7-day trends.
 
 ![RepWise screens in dark mode](docs/design/after-dark.png)
 
@@ -21,6 +21,7 @@ A gym and health tracker you can install on your phone: log workouts and health 
 - **Rest timer:** starts after every set (90 s, adjust ±15 s), keeps correct time if the phone sleeps, and vibrates when rest is over.
 - **History:** every finished workout with duration, sets and volume; open one to see all sets, add notes or delete it.
 - **Progress:** working sets per week (bar chart), this week's sets per muscle group, and for each exercise its records (best estimated 1RM, heaviest set, most reps, best session volume) plus an estimated-1RM line chart. Charts are hand-drawn SVG, no chart library.
+- **Health:** a daily log of bodyweight, sleep, water and body measurements (waist, chest, hips, arm, thigh). Shows 7-day averages and the change from last week, a bodyweight chart with its 7-day average line, and a sleep chart. Pick any past day to fix or fill it in.
 - **Profile:** name, kg or lb, main goal, time zone. Weights are stored in kg and shown in your unit.
 - **Your data:** download everything as a JSON file, or delete your account and all its data.
 
@@ -69,6 +70,8 @@ Logging out deletes the row, so the token stops working at once. A JWT can't be 
 
 **Progress math is plain, tested Python** (`api/app/progress.py`). Estimated 1RM uses the Epley formula, weight × (1 + reps / 30); warm-up sets never count towards records or volume. Records are computed from your sets on request, not stored, so they can never go out of date.
 
+**Bodyweight is shown as a 7-day average** (`api/app/metrics.py`), because daily weight swings by a kilo or more with water and food. Missed days are skipped rather than counted as zero. A day is one row (`UNIQUE (user_id, date)`), and saving a day again is an "upsert" (`INSERT ... ON CONFLICT DO UPDATE`), so double-tapping Save can never create duplicates.
+
 **Errors always look the same:** `{"detail": "a readable message"}` with the right status code (401 not signed in, 403 not allowed, 404 not found, 409 already exists, 422 invalid input).
 
 ## API endpoints
@@ -96,10 +99,14 @@ Full interactive docs at `/docs` on the API. Everything except `/health` and `/a
 | `GET /progress/exercises` | Exercises you've logged, most recent first |
 | `GET /progress/exercise/{id}` | One exercise: best set and est. 1RM per session, plus records |
 | `GET /progress/volume?weeks=` | Working sets and kg per muscle group per week |
+| `PUT /metrics/{date}` | Save a day's health log (creates or replaces that day) |
+| `GET /metrics?from=&to=` | Logged days with the 7-day bodyweight average (default: last 30 days) |
+| `GET /metrics/summary` | This week's averages and the change from last week |
+| `GET/DELETE /metrics/{date}` | Read or delete one day |
 
 ## Database
 
-Tables so far: `users`, `sessions`, `exercises`, `workout_templates`, `template_exercises`, `workouts`, `workout_sets`. Each change is a numbered file in [`api/migrations/`](api/migrations/).
+Tables so far: `users`, `sessions`, `exercises`, `workout_templates`, `template_exercises`, `workouts`, `workout_sets`, `body_metrics`. Each change is a numbered file in [`api/migrations/`](api/migrations/).
 
 Weights are stored in kilograms only (`weight_kg`), so every sum and comparison uses one unit; the web app converts for people who prefer pounds (`web/src/lib/units.ts`).
 
@@ -116,8 +123,9 @@ api/                  FastAPI service
   app/auth.py         register, login, logout, and the "must be signed in" check
   app/security.py     password hashing and session tokens
   app/progress.py     estimated 1RM, best set, volume and records (pure functions)
+  app/metrics.py      7-day averages and trends for health data (pure functions)
   app/errors.py       one error format for every failure
-  app/routers/        the other endpoints, one file per area (users, exercises, templates, workouts, progress)
+  app/routers/        the other endpoints, one file per area (users, exercises, templates, workouts, progress, metrics)
   app/config.py       reads settings from environment variables
   app/db.py           opens database connections
   app/migrate.py      applies the .sql files in migrations/
@@ -183,7 +191,7 @@ npm run build
 
 ## Database changes
 
-Add a new file in `api/migrations/` named with the next number, like `0004_add_body_metrics.sql`, containing plain SQL. It runs automatically when the API starts. To run it by hand: `cd api && python -m app.migrate`. Never edit a migration that has already run; add a new one.
+Add a new file in `api/migrations/` named with the next number, like `0005_add_coach_reports.sql`, containing plain SQL. It runs automatically when the API starts. To run it by hand: `cd api && python -m app.migrate`. Never edit a migration that has already run; add a new one.
 
 ## Settings
 
@@ -203,7 +211,7 @@ New to Google Cloud? [docs/GCP_NOTES.md](docs/GCP_NOTES.md) explains each GCP pi
 - [x] 1. Accounts and exercise library
 - [x] 2. Workout logging
 - [x] 3. History and progress charts
-- [ ] 4. Health metrics
+- [x] 4. Health metrics
 - [ ] 5. AI coach with guardrails and tests
 - [ ] 6. Installable app with offline logging
 - [ ] 7. Real users, monitoring and hardening

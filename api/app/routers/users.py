@@ -94,8 +94,16 @@ def export_my_data(user: CurrentUser, db: Db) -> dict:
         "WHERE w.user_id = %s GROUP BY w.id ORDER BY w.started_at",
         (user.id,),
     ).fetchall()
+    body_metrics = db.execute(
+        # ::float8 so the numbers export as JSON numbers, not strings.
+        "SELECT date, weight_kg::float8, sleep_hours::float8, water_ml, waist_cm::float8, "
+        "chest_cm::float8, hips_cm::float8, arm_cm::float8, thigh_cm::float8 "
+        "FROM body_metrics WHERE user_id = %s ORDER BY date",
+        (user.id,),
+    ).fetchall()
     return {
         "account": user.model_dump(),
+        "body_metrics": body_metrics,
         "custom_exercises": custom_exercises,
         "templates": templates,
         "workouts": workouts,

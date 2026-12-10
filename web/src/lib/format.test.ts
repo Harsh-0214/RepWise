@@ -35,3 +35,20 @@ test("setsPerWeek adds muscle groups together and fills empty weeks", () => {
     { week_start: "2026-12-07", sets: 10 },
   ]);
 });
+
+import { litres, localISODate, signed } from "./format.ts";
+
+test("localISODate uses the local calendar day", () => {
+  assert.equal(localISODate(new Date(2026, 0, 5, 23, 59)), "2026-01-05");
+});
+
+test("signed shows direction", () => {
+  assert.equal(signed(0.44), "+0.4");
+  assert.equal(signed(-1.25), "−1.3");
+  assert.equal(signed(0.01), "0");
+});
+
+test("litres", () => {
+  assert.equal(litres(2250), "2.25 L");
+  assert.equal(litres(500), "0.5 L");
+});

@@ -10,7 +10,7 @@ import { fromKg } from "@/lib/units";
 import type { User, Workout, WorkoutSummary } from "@/lib/types";
 import { ApiStatus } from "./ApiStatus";
 import { useAuth } from "./AuthProvider";
-import { ChartIcon, ChevronIcon, DumbbellIcon, ListIcon } from "./icons";
+import { ChartIcon, ChevronIcon, DumbbellIcon, HeartIcon, ListIcon } from "./icons";
 import { Logo } from "./Logo";
 import { Skeletons } from "./RequireAuth";
 import styles from "./Home.module.css";
@@ -41,6 +41,9 @@ function Landing() {
         </li>
         <li>
           <ChartIcon /> Records, estimated 1RM and weekly volume
+        </li>
+        <li>
+          <HeartIcon /> Bodyweight, sleep and water with 7-day trends
         </li>
         <li>
           <ListIcon /> 130+ exercises, plus your own
@@ -146,9 +149,9 @@ function Dashboard({ user }: { user: User }) {
           <ChartIcon />
           Progress
         </Link>
-        <Link href="/templates" className={styles.tile}>
-          <DumbbellIcon />
-          Templates
+        <Link href="/health" className={styles.tile}>
+          <HeartIcon />
+          Log health
         </Link>
         <Link href="/exercises" className={styles.tile}>
           <ListIcon />

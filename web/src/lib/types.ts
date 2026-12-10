@@ -138,3 +138,27 @@ export type WeekVolume = {
   sets: number;
   volume_kg: number;
 };
+
+export type MetricsDay = {
+  date: string;
+  weight_kg: number | null;
+  sleep_hours: number | null;
+  water_ml: number | null;
+  waist_cm: number | null;
+  chest_cm: number | null;
+  hips_cm: number | null;
+  arm_cm: number | null;
+  thigh_cm: number | null;
+  weight_kg_7d_avg?: number | null;
+};
+
+export type MetricsSummary = {
+  today: string;
+  latest_weight_kg: number | null;
+  latest_weight_date: string | null;
+  weight_7d_avg: number | null;
+  weight_7d_change: number | null;
+  sleep_7d_avg: number | null;
+  water_7d_avg: number | null;
+  days_logged_7d: number;
+};

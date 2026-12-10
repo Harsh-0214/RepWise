@@ -50,3 +50,22 @@ export function recentWeekStarts(today: Date, count: number): string[] {
   }
   return weeks;
 }
+
+/** A Date -> "2026-12-10" using the phone's own calendar day (not UTC). */
+export function localISODate(date: Date): string {
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${mm}-${dd}`;
+}
+
+/** "+0.4" / "−1.2" / "0": a change with its sign, for trend labels. */
+export function signed(value: number, digits = 1): string {
+  const rounded = Number(value.toFixed(digits));
+  if (rounded === 0) return "0";
+  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)}`;
+}
+
+/** 2250 -> "2.25 L" */
+export function litres(ml: number): string {
+  return `${Number((ml / 1000).toFixed(2))} L`;
+}
