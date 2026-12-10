@@ -1,0 +1,7 @@
+# Files Cloud Build does not need: keeps the upload small and fast.
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+tests/
+.gcloudignore
