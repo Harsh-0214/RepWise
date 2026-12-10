@@ -7,6 +7,17 @@
   gap: 0.6rem;
 }
 
+/* Two or three columns of sessions on wide screens. */
+@media (min-width: 1024px) {
+  .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  }
+  .list .item {
+    height: 100%;
+  }
+}
+
 .item {
   display: flex;
   flex-direction: column;

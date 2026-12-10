@@ -212,3 +212,14 @@ export type NextWorkout = {
   template_id: number | null;
   exercises: NextExercise[];
 };
+
+export type RecentRecord = {
+  exercise_id: number;
+  name: string;
+  workout_id: number;
+  date: string;
+  weight_kg: number;
+  reps: number;
+  estimated_1rm_kg: number;
+  previous_best_kg: number;
+};

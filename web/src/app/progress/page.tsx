@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Progress · Repwise" };
 
 export default function ProgressPage() {
   return (
-    <main className="page">
+    <main className="page page-wide">
       <header>
         <p className="eyebrow">Your numbers</p>
         <h1>Progress</h1>

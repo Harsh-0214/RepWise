@@ -20,6 +20,18 @@
   --accent-soft: rgb(212 255 58 / 0.12);
   --danger: #ff6b5e;
   --danger-soft: rgb(255 107 94 / 0.12);
+  /* "Ember": a warm second color, kept for streaks and records so they feel earned. */
+  --ember: #ff8a3d;
+  --ember-soft: rgb(255 138 61 / 0.14);
+  --glow: rgb(212 255 58 / 0.18);
+
+  /* Film grain, drawn by an SVG noise filter, laid over the page so flat color feels tactile. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-opacity: 0.05;
+  /* Knurling: the crosshatch grip on a barbell, used as a texture on bold surfaces. */
+  --knurl:
+    repeating-linear-gradient(45deg, rgb(0 0 0 / 0.06) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.06) 0 1px, transparent 1px 6px);
 
   /* Type: Archivo has a width axis, so one family covers wide display and normal text. */
   --font: var(--font-archivo), system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -42,6 +54,8 @@
   --radius-lg: 22px;
   --tap: 48px; /* minimum touch target; sweaty hands mid-set need more than the usual 44 */
   --nav-height: 68px;
+  --sidebar-w: 248px;
+  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
 
   /* Motion: quick and springy, never in the way */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -65,6 +79,11 @@
     --accent-soft: rgb(110 160 0 / 0.12);
     --danger: #d93b2b;
     --danger-soft: rgb(217 59 43 / 0.1);
+    --ember: #e0601a;
+    --ember-soft: rgb(224 96 26 / 0.12);
+    --glow: rgb(170 220 20 / 0.25);
+    --grain-opacity: 0.07;
+    --shadow-lift: 0 12px 28px -18px rgb(20 30 10 / 0.35);
   }
 }
 
@@ -88,6 +107,18 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The grain sits above everything but ignores the pointer, so it never gets in the way. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background-image: var(--grain);
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
 }
 
 a {
@@ -157,6 +188,56 @@ h3 {
   }
 }
 
+/* Signed in on a laptop: the sidebar takes the left edge and pages use the full width. */
+@media (min-width: 1024px) {
+  body:has(.app-sidebar) {
+    padding-left: var(--sidebar-w);
+  }
+
+  body:has(.app-sidebar) .page {
+    max-width: 76rem;
+    padding: var(--space-6) clamp(var(--space-6), 4vw, 4rem) var(--space-6);
+    gap: var(--space-5);
+  }
+
+  /* Pages made of several cards become a two-column board. The header and anything marked
+     .span-all stretch across both columns. */
+  body:has(.app-sidebar) .page-wide {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .page-wide > header,
+  .page-wide > .page-header,
+  .page-wide > .span-all,
+  .page-wide > .error {
+    grid-column: 1 / -1;
+  }
+
+  /* Focus screens (logging a workout, settings) stay at a readable width. */
+  body:has(.app-sidebar) .page-narrow {
+    max-width: 46rem;
+  }
+
+  .page h1 {
+    font-size: var(--text-2xl);
+  }
+}
+
+/* Children of a .rise container fade up one after another. Set --i on each child. */
+.rise > * {
+  animation: rise 520ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -197,6 +278,20 @@ h3 {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: var(--space-4);
+}
+
+/* Cards you can tap lift slightly under a mouse. */
+@media (hover: hover) {
+  a.card {
+    transition:
+      transform var(--medium) var(--ease-out),
+      border-color var(--medium);
+  }
+
+  a.card:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+  }
 }
 
 .card > h2 + * {

@@ -53,3 +53,10 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+
+/* Laptops and desktops get the sidebar instead. */
+@media (min-width: 1024px) {
+  .nav {
+    display: none;
+  }
+}

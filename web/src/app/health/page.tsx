@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Health · RepWise" };
 
 export default function HealthPage() {
   return (
-    <main className="page">
+    <main className="page page-wide">
       <header>
         <p className="eyebrow">Daily log</p>
         <h1>Health</h1>

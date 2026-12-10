@@ -118,7 +118,7 @@ function Health({ user }: { user: User }) {
 
   return (
     <>
-      <div className={styles.stats}>
+      <div className={`span-all ${styles.stats}`}>
         <div className={styles.stat}>
           <span>Weight</span>
           <strong className="num">
@@ -146,7 +146,7 @@ function Health({ user }: { user: User }) {
         </div>
       </div>
 
-      <p className={styles.caption}>7-day averages</p>
+      <p className={`span-all ${styles.caption}`}>7-day averages</p>
 
       <form className="card form" onSubmit={save}>
         <div className={styles.formHeader}>

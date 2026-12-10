@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Templates · Repwise" };
 
 export default function TemplatesPage() {
   return (
-    <main className="page">
+    <main className="page page-narrow">
       <header>
         <p className="eyebrow">Routines</p>
         <h1>Templates</h1>
