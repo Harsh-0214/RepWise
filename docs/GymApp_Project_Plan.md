@@ -33,15 +33,15 @@ Rule for the whole build: you must be able to explain every file. Use Claude Cod
 | Frontend | Next.js (App Router) + TypeScript + plain CSS (CSS Modules) | Matches your Strive and UEI work; TypeScript is the one addition to the resume |
 | Charts | Hand-built SVG chart components in React | No chart library needed for line and bar charts, and it's a good thing to explain |
 | Backend API | FastAPI (Python) + Pydantic | Your strongest backend stack, typed request and response models |
-| Database | PostgreSQL in Docker on a free GCP e2-micro VM | Real relational data, you already know it, $0 |
+| Database | PostgreSQL on Neon (free plan) | Real relational data, you already know it, $0 and no card |
 | SQL and migrations | Hand-written SQL via psycopg, numbered `.sql` migration files with a small runner | Shows you know SQL and how migrations work, not just an ORM |
 | Auth | Email and password, passwords hashed with Python's built-in `hashlib.scrypt`, short-lived access token + refresh token in an httpOnly cookie | You can explain the security choices in an interview |
 | AI | Anthropic API with structured (JSON) output validated by Pydantic | Matches your resume skills |
 | Tests | PyTest (API), Node.js built-in test runner `node:test` (UI logic) | Most student projects have none, so this stands out |
 | CI | GitHub Actions: lint, type-check, tests on every pull request | Same tool as MoneyPrinter |
 | Local dev | Docker Compose (api + postgres) | Reproducible setup, one command |
-| Hosting | Web on Vercel (Hobby); API on GCP Cloud Run; Postgres on a GCP Compute Engine e2-micro VM | $0 a month on free tiers; GCP and Docker are on your resume |
-| Monitoring | GCP Cloud Logging for errors, Grafana dashboard over usage queries in Postgres | Grafana is on your resume and gives you real usage numbers |
+| Hosting | Web on Vercel (Hobby), API on Render (free, Docker), DB on Neon (free) | $0 with no credit card. The Docker image can move to GCP Cloud Run later (docs/DEPLOY_GCP.md) |
+| Monitoring | Render logs for errors, Grafana dashboard over usage queries in Postgres | Grafana is on your resume and gives you real usage numbers |
 
 Keep the API separate from Next.js (do not put the business logic in Next.js route handlers). A separate backend is what makes this look like a real backend project.
 
@@ -50,7 +50,7 @@ Keep the API separate from Next.js (do not put the business logic in Next.js rou
 ```
 Phone / browser (PWA)
    Next.js app  ──HTTPS──>  FastAPI service  ──>  PostgreSQL
-   (Vercel)                 (GCP Cloud Run)          (Docker on GCP VM)
+   (Vercel)                 (Render)                 (Neon)
                                    │
                                    └──>  Anthropic API (coach only)
 ```
@@ -123,7 +123,7 @@ Assume part-time work. Each milestone ends with something deployed, not just cod
 
 | # | Milestone | Done when |
 |---|---|---|
-| 0 | Setup | Repo, monorepo folders (`web/`, `api/`), Docker Compose, CI running, "hello" deployed (web on Vercel, API on Cloud Run), `CLAUDE.md` in the repo |
+| 0 | Setup | Repo, monorepo folders (`web/`, `api/`), Docker Compose, CI running, "hello" deployed (web on Vercel, API on Render, DB on Neon), `CLAUDE.md` in the repo |
 | 1 | Auth and exercise library | Register, log in, seeded exercises, protected routes, tests for auth and user isolation |
 | 2 | Workout logging (core) | Start a workout, add exercises, log sets fast, rest timer, finish and save |
 | 3 | History and progress | Workout history, per-exercise PRs and est. 1RM, volume chart |
@@ -150,7 +150,7 @@ Plan for about 6 to 8 weeks part-time. Get to milestone 2 as early as possible a
 - Input validation with Pydantic, rate limiting on login and coach endpoints.
 - Secrets in environment variables, not in the repo. Add a `.env.example`.
 - Health data is sensitive. Add a short privacy page, an "export my data" and a "delete my account" action.
-- Backups: a scheduled `pg_dump` from the database VM to Cloud Storage, and note it in the README.
+- Backups: use Neon's built-in restore window, plus an occasional `pg_dump`, and note it in the README.
 
 ## 12. Testing and quality
 
@@ -178,7 +178,7 @@ Format: accomplished X, measured by Y, by doing Z.
 - Prevented lost sets on poor gym connections by queueing writes offline and syncing them with idempotency keys.
 - Held **[N]%** test coverage and blocked broken merges by adding PyTest and Node.js test suites to a GitHub Actions pipeline.
 
-Project line for the heading: **Repwise (Gym and Health Tracker)** | Next.js, TypeScript, FastAPI, PostgreSQL, Docker, GCP, GitHub Actions, Anthropic API, with the GitHub link.
+Project line for the heading: **Repwise (Gym and Health Tracker)** | Next.js, TypeScript, FastAPI, PostgreSQL, Docker, GitHub Actions, Anthropic API, with the GitHub link.
 
 ## 15. Interview talking points to prepare
 

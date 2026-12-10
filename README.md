@@ -16,7 +16,7 @@ A gym and health tracker you can install on your phone: log workouts and health 
 | Tests | PyTest |
 | CI | GitHub Actions |
 | Local dev | Docker Compose |
-| Hosting | Web on Vercel; API on Google Cloud Run; Postgres in Docker on a Google Compute Engine VM (all free tiers) |
+| Hosting | Web on Vercel, API on Render (Docker), Postgres on Neon (all free, no credit card) |
 
 ## How it fits together
 
@@ -25,7 +25,7 @@ Phone / browser
    │
    ▼
 Next.js web app  ──HTTPS──▶  FastAPI API  ──SQL──▶  PostgreSQL
-(Vercel)                     (GCP Cloud Run)        (Docker on a GCP VM)
+(Vercel)                     (Render)               (Neon)
 ```
 
 The API is its own service instead of living inside Next.js, so all business logic, auth and data access sit in one tested Python backend.
@@ -104,9 +104,11 @@ All settings come from environment variables, listed with safe local values in [
 
 ## Deploy
 
-Step-by-step guide for Vercel and Google Cloud, set up to cost $0 a month: [docs/DEPLOY.md](docs/DEPLOY.md). The web app redeploys on Vercel automatically on every push to `main`.
+Step-by-step guide for Neon, Render and Vercel, all free with no credit card: [docs/DEPLOY.md](docs/DEPLOY.md). After setup, every push to `main` redeploys both the web app and the API.
 
-New to Google Cloud? [docs/GCP_NOTES.md](docs/GCP_NOTES.md) explains each GCP piece in plain language, with common interview questions.
+**Heads up, cold starts:** the free Render API sleeps after 15 minutes without traffic. The first visit after that takes about a minute while it wakes up, and the page shows "Checking API…" until then.
+
+**Moving to Google Cloud later:** the API's Docker image runs unchanged on Cloud Run. See [docs/DEPLOY_GCP.md](docs/DEPLOY_GCP.md) for the steps and [docs/GCP_NOTES.md](docs/GCP_NOTES.md) for a plain-language explanation of each GCP piece, with interview questions.
 
 ## Roadmap
 
