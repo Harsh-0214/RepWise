@@ -43,7 +43,7 @@ api/                  FastAPI service
 web/                  Next.js app
   src/app/            pages (App Router)
   src/components/     reusable React components
-docs/                 project plan and deploy guide
+docs/                 project plan, deploy guide and GCP notes
 docker-compose.yml    runs Postgres and the API locally
 .github/workflows/    CI: lint, type check, tests
 ```
@@ -105,6 +105,8 @@ All settings come from environment variables, listed with safe local values in [
 ## Deploy
 
 Step-by-step guide for Vercel and Google Cloud, set up to cost $0 a month: [docs/DEPLOY.md](docs/DEPLOY.md). The web app redeploys on Vercel automatically on every push to `main`.
+
+New to Google Cloud? [docs/GCP_NOTES.md](docs/GCP_NOTES.md) explains each GCP piece in plain language, with common interview questions.
 
 ## Roadmap
 
