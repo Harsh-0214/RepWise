@@ -31,6 +31,12 @@ export function Home() {
   return (
     <>
       <h1>Hi, {user.display_name}</h1>
+      <Link href="/workout" className="btn btn-primary btn-block">
+        Go to workout
+      </Link>
+      <Link href="/templates" className="btn btn-block">
+        Workout templates
+      </Link>
       <div className="card">
         <h2>Exercise library</h2>
         <p className="muted">Browse built-in lifts or add your own.</p>

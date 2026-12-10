@@ -80,3 +80,9 @@ def make_client(api_db: psycopg.Connection) -> Callable[..., TestClient]:
         return client
 
     return _make
+
+
+def exercise_id(client: TestClient, name: str) -> int:
+    """Look up a built-in exercise's id by its exact name."""
+    matches = client.get("/exercises", params={"q": name}).json()
+    return next(e["id"] for e in matches if e["name"] == name)

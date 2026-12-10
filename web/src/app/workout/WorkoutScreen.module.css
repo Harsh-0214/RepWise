@@ -1,0 +1,21 @@
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.header p {
+  margin: 0.2rem 0 0;
+}
+
+.template {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.pickerHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}

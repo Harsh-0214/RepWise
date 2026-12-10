@@ -72,9 +72,33 @@ def export_my_data(user: CurrentUser, db: Db) -> dict:
         "WHERE owner_user_id = %s ORDER BY id",
         (user.id,),
     ).fetchall()
+    templates = db.execute(
+        "SELECT t.id, t.name, t.created_at, "
+        "  coalesce(json_agg(json_build_object("
+        "    'exercise_id', te.exercise_id, 'target_sets', te.target_sets,"
+        "    'target_rep_min', te.target_rep_min, 'target_rep_max', te.target_rep_max)"
+        "    ORDER BY te.position) FILTER (WHERE te.id IS NOT NULL), '[]') AS exercises "
+        "FROM workout_templates t LEFT JOIN template_exercises te ON te.template_id = t.id "
+        "WHERE t.user_id = %s GROUP BY t.id ORDER BY t.id",
+        (user.id,),
+    ).fetchall()
+    workouts = db.execute(
+        "SELECT w.id, w.template_id, w.started_at, w.ended_at, w.notes, "
+        "  coalesce(json_agg(json_build_object("
+        "    'exercise', e.name, 'set_number', s.set_number, 'weight_kg', s.weight_kg,"
+        "    'reps', s.reps, 'rpe', s.rpe, 'is_warmup', s.is_warmup,"
+        "    'completed_at', s.completed_at) ORDER BY s.completed_at)"
+        "    FILTER (WHERE s.id IS NOT NULL), '[]') AS sets "
+        "FROM workouts w LEFT JOIN workout_sets s ON s.workout_id = w.id "
+        "LEFT JOIN exercises e ON e.id = s.exercise_id "
+        "WHERE w.user_id = %s GROUP BY w.id ORDER BY w.started_at",
+        (user.id,),
+    ).fetchall()
     return {
         "account": user.model_dump(),
         "custom_exercises": custom_exercises,
+        "templates": templates,
+        "workouts": workouts,
     }
 
 

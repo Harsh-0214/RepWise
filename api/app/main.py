@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from app import auth
 from app.config import get_settings
 from app.errors import register_error_handlers
-from app.routers import exercises, users
+from app.routers import exercises, templates, users, workouts
 
 app = FastAPI(title="Repwise API", version="0.2.0")
 
@@ -23,6 +23,9 @@ register_error_handlers(app)
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(exercises.router)
+app.include_router(templates.router)
+app.include_router(workouts.router)
+app.include_router(workouts.sets_router)
 
 
 class HealthResponse(BaseModel):

@@ -49,3 +49,54 @@ export type Exercise = {
   is_custom: boolean;
   created_at: string;
 };
+
+export type TemplateExercise = {
+  exercise_id: number;
+  name: string;
+  muscle_group: MuscleGroup;
+  position: number;
+  target_sets: number;
+  target_rep_min: number;
+  target_rep_max: number;
+};
+
+export type Template = {
+  id: number;
+  name: string;
+  created_at: string;
+  exercises: TemplateExercise[];
+};
+
+export type WorkoutSet = {
+  id: number;
+  exercise_id: number;
+  exercise_name: string;
+  muscle_group: MuscleGroup;
+  set_number: number;
+  weight_kg: number;
+  reps: number;
+  rpe: number | null;
+  is_warmup: boolean;
+  completed_at: string;
+};
+
+export type Workout = {
+  id: number;
+  template_id: number | null;
+  template_name: string | null;
+  started_at: string;
+  ended_at: string | null;
+  notes: string;
+  sets: WorkoutSet[];
+  planned: TemplateExercise[];
+};
+
+export type WorkoutSummary = {
+  id: number;
+  template_name: string | null;
+  started_at: string;
+  ended_at: string | null;
+  set_count: number;
+  exercise_names: string[];
+  volume_kg: number;
+};

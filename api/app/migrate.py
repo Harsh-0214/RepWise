@@ -10,6 +10,7 @@ Run it with:  python -m app.migrate
 from pathlib import Path
 
 import psycopg
+from psycopg.rows import tuple_row
 
 from app.db import connect
 
@@ -33,7 +34,9 @@ def apply_migrations(conn: psycopg.Connection, migrations_dir: Path = MIGRATIONS
     )
     conn.commit()
 
-    applied = {row[0] for row in conn.execute("SELECT version FROM schema_migrations").fetchall()}
+    # tuple_row: read plain tuples whatever row format the connection was opened with.
+    with conn.cursor(row_factory=tuple_row) as cur:
+        applied = {row[0] for row in cur.execute("SELECT version FROM schema_migrations")}
     # End the read's transaction, so each migration below runs in a real transaction of its
     # own (inside an open one, psycopg would use a savepoint and nothing would be committed yet).
     conn.commit()

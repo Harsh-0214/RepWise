@@ -1,0 +1,33 @@
+.timer {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.timer :global(.btn) {
+  min-width: 44px;
+  padding: 0 0.6rem;
+}
+
+.done {
+  background: var(--success);
+  color: #fff;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.clock {
+  flex: 1;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
