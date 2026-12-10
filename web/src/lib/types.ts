@@ -162,3 +162,52 @@ export type MetricsSummary = {
   water_7d_avg: number | null;
   days_logged_7d: number;
 };
+
+export type CoachReason = "start" | "add_weight" | "add_reps" | "build_up" | "deload";
+
+export type CoachPlanItem = {
+  exercise_id: number;
+  exercise: string;
+  weight_kg: number | null;
+  reps: number;
+  sets: number;
+  note: string;
+};
+
+export type CoachReport = {
+  summary: string;
+  wins: string[];
+  concerns: string[];
+  next_week_plan: CoachPlanItem[];
+  source: "ai" | "rules";
+  disclaimer: string;
+};
+
+export type SavedCoachReport = {
+  id: number;
+  week_start: string;
+  created_at: string;
+  source: "ai" | "rules";
+  model: string | null;
+  tokens_used: number;
+  cached: boolean;
+  report: CoachReport;
+};
+
+export type NextExercise = {
+  exercise_id: number;
+  exercise: string;
+  weight_kg: number | null;
+  reps: number;
+  sets: number;
+  rep_low: number;
+  rep_high: number;
+  reason: CoachReason;
+  explanation: string;
+};
+
+export type NextWorkout = {
+  based_on: string;
+  template_id: number | null;
+  exercises: NextExercise[];
+};

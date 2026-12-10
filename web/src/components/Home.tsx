@@ -10,7 +10,7 @@ import { fromKg } from "@/lib/units";
 import type { User, Workout, WorkoutSummary } from "@/lib/types";
 import { ApiStatus } from "./ApiStatus";
 import { useAuth } from "./AuthProvider";
-import { ChartIcon, ChevronIcon, DumbbellIcon, HeartIcon, ListIcon } from "./icons";
+import { ChartIcon, ChevronIcon, DumbbellIcon, HeartIcon, ListIcon, SparkIcon } from "./icons";
 import { Logo } from "./Logo";
 import { Skeletons } from "./RequireAuth";
 import styles from "./Home.module.css";
@@ -145,6 +145,10 @@ function Dashboard({ user }: { user: User }) {
       )}
 
       <nav className={styles.quick} aria-label="Shortcuts">
+        <Link href="/coach" className={styles.tile}>
+          <SparkIcon />
+          Coach
+        </Link>
         <Link href="/progress" className={styles.tile}>
           <ChartIcon />
           Progress

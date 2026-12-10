@@ -8,7 +8,7 @@ import { DumbbellIcon, HeartIcon, HistoryIcon, HomeIcon, UserIcon } from "./icon
 import styles from "./BottomNav.module.css";
 
 const TABS = [
-  { href: "/", label: "Home", Icon: HomeIcon, also: [] as string[] },
+  { href: "/", label: "Home", Icon: HomeIcon, also: ["/coach"] },
   { href: "/workout", label: "Workout", Icon: DumbbellIcon, also: ["/templates", "/exercises"] },
   { href: "/history", label: "History", Icon: HistoryIcon, also: ["/progress"] },
   { href: "/health", label: "Health", Icon: HeartIcon, also: [] },
@@ -25,7 +25,7 @@ export function BottomNav() {
       {TABS.map(({ href, label, Icon, also }) => {
         const active =
           href === "/"
-            ? pathname === "/"
+            ? pathname === "/" || also.some((p) => pathname.startsWith(p))
             : [href, ...also].some((p) => pathname === p || pathname.startsWith(`${p}/`));
         return (
           <Link
