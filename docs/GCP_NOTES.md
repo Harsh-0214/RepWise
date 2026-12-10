@@ -1,6 +1,6 @@
 # Google Cloud notes (for understanding and interviews)
 
-Repwise currently runs on **Render (API) and Neon (database)**, because they're free with no credit card. The API is a plain Docker image, so it can move to Google Cloud (GCP) without code changes. This page explains how it would run on GCP, in plain language, so you understand the pieces and can discuss them in interviews. The step-by-step setup is in [DEPLOY_GCP.md](DEPLOY_GCP.md).
+Repwise's **API and database run on Google Cloud (GCP)**. The web app is on Vercel because it's free and simple for Next.js. This page explains each GCP piece in plain language, so you understand it and can discuss it in interviews. The step-by-step setup is in [DEPLOY.md](DEPLOY.md).
 
 ## The big picture
 
@@ -68,4 +68,4 @@ A scheduled `pg_dump` from the VM to a Cloud Storage bucket, which has a small f
 
 ## On your resume
 
-Only claim GCP for what actually runs there. While the API is on Render, an honest line is: *"Containerized the FastAPI backend with Docker and deployed it to the cloud with CI on GitHub Actions."* If you later follow DEPLOY_GCP.md, you can say *"Deployed the FastAPI backend on Google Cloud (Cloud Run, Compute Engine, Artifact Registry, Secret Manager) with Docker."* Interviewers often ask to see the console or the deploy steps, so the claim needs to be real.
+Only claim GCP for what actually runs there. Once you've followed DEPLOY.md and the API is live, you can say *"Deployed the FastAPI backend on Google Cloud (Cloud Run, Compute Engine, Artifact Registry, Secret Manager) with Docker."* Interviewers often ask to see the console or the deploy steps, so the claim needs to be real.
