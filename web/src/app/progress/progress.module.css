@@ -1,0 +1,45 @@
+.subhead {
+  font-size: 0.95rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.muscles,
+.sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.muscles li,
+.sessions li {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.records {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.records div {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.records strong {
+  font-size: 1.1rem;
+}
+
+.records span {
+  font-size: 0.8rem;
+}

@@ -6,7 +6,7 @@ A gym and health tracker you can install on your phone: log workouts and health 
 
 **Live app:** https://repwise-rust.vercel.app · **API docs:** https://repwise-api-849004478098.us-central1.run.app/docs
 
-> **Status: Milestone 2 (workout logging).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), finish and save it, export your data and delete your account.
+> **Status: Milestone 3 (history and progress).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), look back at past workouts, and see your records, estimated 1RM and weekly volume as charts.
 
 ## Features so far
 
@@ -15,6 +15,8 @@ A gym and health tracker you can install on your phone: log workouts and health 
 - **Workout templates:** save a routine like "Push day" with target sets and a rep range for each exercise.
 - **Workout logging:** start empty or from a template, log weight × reps (optional RPE, warm-up flag) with the last set's numbers pre-filled and ± plate buttons, delete a mistake, add exercises on the fly, and finish to save. Sets appear on screen instantly and save in the background.
 - **Rest timer:** starts after every set (90 s, adjust ±15 s), keeps correct time if the phone sleeps, and vibrates when rest is over.
+- **History:** every finished workout with duration, sets and volume; open one to see all sets, add notes or delete it.
+- **Progress:** working sets per week (bar chart), this week's sets per muscle group, and for each exercise its records (best estimated 1RM, heaviest set, most reps, best session volume) plus an estimated-1RM line chart. Charts are hand-drawn SVG, no chart library.
 - **Profile:** name, kg or lb, main goal, time zone. Weights are stored in kg and shown in your unit.
 - **Your data:** download everything as a JSON file, or delete your account and all its data.
 
@@ -57,6 +59,8 @@ Logging out deletes the row, so the token stops working at once. A JWT can't be 
 
 **Every query for user data filters by the signed-in user's id.** Tests sign in as two users and check that neither can see or change the other's data (`api/tests/`).
 
+**Progress math is plain, tested Python** (`api/app/progress.py`). Estimated 1RM uses the Epley formula, weight × (1 + reps / 30); warm-up sets never count towards records or volume. Records are computed from your sets on request, not stored, so they can never go out of date.
+
 **Errors always look the same:** `{"detail": "a readable message"}` with the right status code (401 not signed in, 403 not allowed, 404 not found, 409 already exists, 422 invalid input).
 
 ## API endpoints
@@ -81,6 +85,9 @@ Full interactive docs at `/docs` on the API. Everything except `/health` and `/a
 | `GET/PATCH/DELETE /workouts/{id}` | Read, add notes or finish, delete |
 | `POST /workouts/{id}/sets` | Log a set |
 | `PATCH/DELETE /sets/{id}` | Fix or remove a set |
+| `GET /progress/exercises` | Exercises you've logged, most recent first |
+| `GET /progress/exercise/{id}` | One exercise: best set and est. 1RM per session, plus records |
+| `GET /progress/volume?weeks=` | Working sets and kg per muscle group per week |
 
 ## Database
 
@@ -100,8 +107,9 @@ api/                  FastAPI service
   app/main.py         creates the app and plugs in each group of routes
   app/auth.py         register, login, logout, and the "must be signed in" check
   app/security.py     password hashing and session tokens
+  app/progress.py     estimated 1RM, best set, volume and records (pure functions)
   app/errors.py       one error format for every failure
-  app/routers/        the other endpoints, one file per area (users, exercises, templates, workouts)
+  app/routers/        the other endpoints, one file per area (users, exercises, templates, workouts, progress)
   app/config.py       reads settings from environment variables
   app/db.py           opens database connections
   app/migrate.py      applies the .sql files in migrations/
@@ -184,7 +192,7 @@ New to Google Cloud? [docs/GCP_NOTES.md](docs/GCP_NOTES.md) explains each GCP pi
 - [x] 0. Setup: monorepo, Docker Compose, CI
 - [x] 1. Accounts and exercise library
 - [x] 2. Workout logging
-- [ ] 3. History and progress charts
+- [x] 3. History and progress charts
 - [ ] 4. Health metrics
 - [ ] 5. AI coach with guardrails and tests
 - [ ] 6. Installable app with offline logging
