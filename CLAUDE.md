@@ -10,15 +10,15 @@ A portfolio project to help the owner (Harsh) get a software engineering job. It
 - Make small steps. After creating or changing a file, explain it in one or two sentences so the owner learns it.
 - Prefer simple, readable code over clever code. Add a short comment only where the reason is not obvious.
 - Ask before adding a new dependency, a new service or anything that costs money.
-- **Only use technologies on Harsh's resume** (list below). If something else seems unavoidable, flag it and ask first. Exceptions in use: TypeScript (Harsh is adding it to his resume); ESLint and Ruff as dev-only linters (Harsh agreed); Vercel, Render and Neon for hosting (Harsh agreed); Pydantic (ships with FastAPI); uvicorn (FastAPI's server); psycopg (the Postgres driver); httpx2 (test-only, used by FastAPI's TestClient). The last four are flagged as unavoidable.
+- **Only use technologies on Harsh's resume** (list below). If something else seems unavoidable, flag it and ask first. Exceptions in use: TypeScript (Harsh is adding it to his resume); ESLint and Ruff as dev-only linters (Harsh agreed); Vercel for web hosting (Harsh agreed); Pydantic (ships with FastAPI); uvicorn (FastAPI's server); psycopg (the Postgres driver); httpx2 (test-only, used by FastAPI's TestClient). The last four are flagged as unavoidable.
 - Update the README with every change that affects setup, layout or behavior. Keep it easy to follow.
 
 ## Stack
 - `web/`: Next.js (App Router, React), TypeScript, plain CSS (CSS Modules). PWA. No Tailwind or UI/chart libraries.
 - `api/`: FastAPI, PostgreSQL with hand-written SQL through psycopg (no ORM). Migrations are numbered `.sql` files in `api/migrations/`, applied by `python -m app.migrate`. PyTest for tests.
 - Docker Compose for local dev (api and postgres). GitHub Actions for CI.
-- Hosting: web on Vercel (Hobby), API on Render (free, Docker), Postgres on Neon (free). No credit card anywhere. See `docs/DEPLOY.md`. A GCP option is documented in `docs/DEPLOY_GCP.md` but not in use.
-- **Harsh pays nothing.** Everything must stay inside free tiers. Never suggest or create a paid resource or paid plan, and don't ask Harsh to add a payment method. Flag anything that could cost money before doing it.
+- Hosting: web on Vercel (Hobby), API on GCP Cloud Run, Postgres in Docker on a free GCP e2-micro VM (standard disk, no external IP). See `docs/DEPLOY.md`. A no-card Render + Neon fallback is in `docs/DEPLOY_RENDER.md`.
+- **Harsh pays nothing.** Everything must stay inside free tiers. GCP needs a card on file (Harsh accepted), but spend must stay $0: never suggest or create a paid resource (Cloud SQL, static or external IPs, Cloud NAT, load balancers, balanced/SSD disks, paid plans). Flag anything that could cost money before doing it.
 - AI coach uses the Anthropic API from the server only.
 
 Resume technologies: Python, Java, JavaScript, C, C++, SQL; GCP, AWS, Docker, Kubernetes (GKE), GitHub Actions, Jenkins, Ansible, Grafana, Linux; PostgreSQL, MySQL, SQLite, BigQuery, GCP Pub/Sub, Dataflow, FastAPI, Django, REST APIs; React, Next.js, Node.js, Express.js, Spring Boot; Git, Postman, Anthropic API, n8n; PyTest, JUnit; plus TypeScript.
