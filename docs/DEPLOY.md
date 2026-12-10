@@ -15,6 +15,7 @@ Goal: **$0 a month.** The web app goes on Vercel's free Hobby plan. The API and 
 ## Staying at $0 on Google Cloud
 
 - **Google needs a credit card on file**, even for the free tier. You won't be charged as long as you stay inside the limits above, and this guide does.
+- **If your free trial is over, Google can bill your card.** The budget alert and the Cloud Run spend cap below are your safety net.
 - **A budget alert is step 1.** It emails you as soon as anything starts costing money, even a few cents, so you can stop it right away. It's only a warning, though: Google doesn't stop services automatically when you hit it.
 - **These settings keep you inside the free tier. Don't change them:**
   - Region **us-central1** for everything.
@@ -132,6 +133,8 @@ gcloud run deploy repwise-api --image=$REG/api \
 ```
 
 `--network/--subnet` (Direct VPC egress) is how Cloud Run reaches the VM's internal IP. `--max-instances=1` keeps it inside the free tier. The container runs migrations on start, then serves.
+
+**Add a spend cap on Cloud Run** (console > **Billing > Budgets & alerts > Create budget**): pick *Spend cap enforcement*, scope it to this project and the Cloud Run service, amount $1. If it's ever reached, Cloud Run pauses instead of billing more. Spend caps don't exist for Compute Engine, which is why the VM settings in step 2 must be exactly as written.
 
 Check it: open `<API URL>/health` and you should see `{"status":"ok"}`.
 
