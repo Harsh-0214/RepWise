@@ -41,9 +41,12 @@ export function BarChart({ bars, title, unit }: { bars: Bar[]; title: string; un
                 {b.label}: {b.value} {unit}
               </title>
             </rect>
-            <text className={styles.axis} x={cx} y={HEIGHT - 6} textAnchor="middle">
-              {b.label}
-            </text>
+            {/* With many bars, label every other one so the dates don't overlap. */}
+            {(bars.length <= 5 || (bars.length - 1 - i) % 2 === 0) && (
+              <text className={styles.axis} x={cx} y={HEIGHT - 6} textAnchor="middle">
+                {b.label}
+              </text>
+            )}
           </g>
         );
       })}

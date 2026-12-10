@@ -3,6 +3,7 @@
 // Past workouts, newest first, 20 at a time with a "Load more" button (the API paginates).
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ChartIcon, ChevronIcon, DumbbellIcon } from "@/components/icons";
 import { RequireAuth } from "@/components/RequireAuth";
 import { api } from "@/lib/api";
 import { dateTime } from "@/lib/format";
@@ -32,15 +33,24 @@ export function WorkoutHistory() {
     <RequireAuth>
       {(user) => (
         <>
-          <Link href="/progress" className="btn btn-block">
-            Progress charts and records
+          <Link href="/progress" className={`card ${styles.progressLink}`}>
+            <ChartIcon />
+            <span>
+              <strong>Progress and records</strong>
+              <span className="muted">Estimated 1RM, PRs and weekly volume</span>
+            </span>
+            <ChevronIcon />
           </Link>
           {workouts === null ? (
-            <p className="muted">Loading…</p>
+            <div className="skeleton" />
           ) : workouts.length === 0 ? (
-            <p className="muted">
-              No finished workouts yet. <Link href="/workout">Start one</Link>.
-            </p>
+            <div className={`card ${styles.empty}`}>
+              <DumbbellIcon size={28} />
+              <p>No finished workouts yet. Your sessions will show up here.</p>
+              <Link href="/workout" className="btn btn-primary">
+                Start a workout
+              </Link>
+            </div>
           ) : (
             <ul className={styles.list}>
               {workouts.map((w) => (
@@ -50,11 +60,14 @@ export function WorkoutHistory() {
                       <strong>{w.template_name ?? "Workout"}</strong>
                       <span className="muted">{dateTime(w.started_at)}</span>
                     </div>
-                    <span className="muted">
-                      {w.ended_at && formatDuration(w.started_at, Date.parse(w.ended_at))} ·{" "}
-                      {w.set_count} sets · {formatWeight(w.volume_kg, user.units)}
+                    <span className={styles.names}>{w.exercise_names.join(" · ")}</span>
+                    <span className={styles.pills}>
+                      {w.ended_at && (
+                        <span>{formatDuration(w.started_at, Date.parse(w.ended_at))}</span>
+                      )}
+                      <span>{w.set_count} sets</span>
+                      <span>{formatWeight(w.volume_kg, user.units)}</span>
                     </span>
-                    <span className={styles.names}>{w.exercise_names.join(", ")}</span>
                   </Link>
                 </li>
               ))}

@@ -1,29 +1,70 @@
-/* Global styles: colors as CSS variables so dark mode is one override.
-   Shared building blocks (buttons, inputs, cards) live here as plain classes; page-specific
-   layout lives in each page's CSS Module. */
+/* RepWise design system.
+   Everything visual comes from the tokens in :root, so a color or spacing change happens in
+   one place. Dark is the default (gyms are dim and it saves battery on OLED phones); the light
+   theme follows the phone's setting. Page-specific layout lives in each page's CSS Module. */
+
 :root {
-  --background: #ffffff;
-  --surface: #f5f5f4;
-  --border: #e7e5e4;
-  --foreground: #171717;
-  --muted: #57534e;
-  --accent: #ea580c;
-  --accent-contrast: #ffffff;
-  --danger: #dc2626;
-  --success: #16a34a;
-  --radius: 12px;
-  --nav-height: 64px;
+  color-scheme: dark;
+
+  /* Color */
+  --bg: #0b0d0c;
+  --surface: #141816;
+  --surface-2: #1c211e;
+  --border: #262d29;
+  --border-strong: #38413c;
+  --text: #eef2ec;
+  --muted: #8e9a92;
+  --accent: #d4ff3a; /* "volt": the brand color, used for fills */
+  --accent-ink: #d4ff3a; /* accent as text/lines on the page background */
+  --on-accent: #0b0d0c; /* text on an accent fill */
+  --accent-soft: rgb(212 255 58 / 0.12);
+  --danger: #ff6b5e;
+  --danger-soft: rgb(255 107 94 / 0.12);
+
+  /* Type: Archivo has a width axis, so one family covers wide display and normal text. */
+  --font: var(--font-archivo), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.25rem;
+
+  /* Space (4px grid) and shape */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --tap: 48px; /* minimum touch target; sweaty hands mid-set need more than the usual 44 */
+  --nav-height: 68px;
+
+  /* Motion: quick and springy, never in the way */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 120ms;
+  --medium: 240ms;
 }
 
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    --background: #0c0a09;
-    --surface: #1c1917;
-    --border: #292524;
-    --foreground: #f5f5f4;
-    --muted: #a8a29e;
-    --accent: #fb923c;
-    --accent-contrast: #1c1917;
+    color-scheme: light;
+    --bg: #f4f5f0;
+    --surface: #ffffff;
+    --surface-2: #eceee7;
+    --border: #e0e3da;
+    --border-strong: #c9cdc2;
+    --text: #101411;
+    --muted: #5b665e;
+    --accent: #c8f23a;
+    --accent-ink: #4a7a00; /* volt is too light for text on white, so use a deep lime */
+    --on-accent: #101411;
+    --accent-soft: rgb(110 160 0 / 0.12);
+    --danger: #d93b2b;
+    --danger-soft: rgb(217 59 43 / 0.1);
   }
 }
 
@@ -40,117 +81,307 @@ body {
 body {
   display: flex;
   flex-direction: column;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--text-md);
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-ink);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
 }
 
 h1,
 h2,
 h3 {
   margin: 0;
+  line-height: 1.1;
+}
+
+/* Display headings use Archivo stretched wide and heavy: the app's athletic voice. */
+h1 {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  font-stretch: 125%;
   letter-spacing: -0.02em;
 }
 
-/* Page container: phone width first, centered on bigger screens. Bottom padding leaves room
-   for the fixed navigation bar. */
+h2 {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* Numbers line up in columns (weights, reps, timers). */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-stretch: 110%;
+}
+
+/* ---------- Layout ---------- */
+
 .page {
   width: 100%;
   max-width: 36rem;
   margin: 0 auto;
-  padding: 1.25rem 1rem calc(var(--nav-height) + 1.5rem);
+  padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-4)
+    calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-6));
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
+  animation: page-in var(--medium) var(--ease-out);
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent-ink);
 }
 
 .muted {
   color: var(--muted);
 }
 
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* ---------- Surfaces ---------- */
+
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
-/* Buttons and inputs are at least 44px tall: Apple's and Google's minimum tap target. */
+.card > h2 + * {
+  margin-top: var(--space-3);
+}
+
+/* ---------- Buttons ---------- */
+
 .btn {
-  min-height: 44px;
-  padding: 0 1.1rem;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--foreground);
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
   font: inherit;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   text-decoration: none;
+  user-select: none;
+  transition:
+    transform var(--fast) var(--ease-out),
+    background-color var(--fast),
+    border-color var(--fast);
+}
+
+/* A small press-in on tap: the button feels physical. */
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    border-color: var(--muted);
+  }
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
 
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-contrast);
+  color: var(--on-accent);
+  font-weight: 750;
+}
+
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    border-color: var(--accent);
+    filter: brightness(1.06);
+  }
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
 }
 
 .btn-danger {
   color: var(--danger);
+  background: var(--danger-soft);
+  border-color: transparent;
+}
+
+.btn-lg {
+  min-height: 56px;
+  font-size: 1.05rem;
+  border-radius: var(--radius);
 }
 
 .btn-block {
   width: 100%;
 }
 
+/* ---------- Forms ---------- */
+
 .input,
 .select {
-  min-height: 44px;
+  min-height: var(--tap);
   width: 100%;
-  padding: 0 0.75rem;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--background);
-  color: var(--foreground);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
   font: inherit;
-  font-size: 16px; /* 16px stops iOS Safari from zooming in when the input is focused */
+  font-size: 16px; /* 16px stops iOS Safari from zooming in when an input is focused */
+  transition: border-color var(--fast);
+}
+
+textarea.input {
+  padding: var(--space-3);
+  resize: vertical;
+}
+
+.input:focus,
+.select:focus {
+  outline: none;
+  border-color: var(--accent-ink);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.input::placeholder {
+  color: var(--muted);
+}
+
+.select {
+  appearance: none;
+  padding-right: 2.25rem;
+  /* A small chevron drawn in CSS instead of the browser's default arrow. */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 52%,
+    calc(100% - 13px) 52%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  font-size: 0.9rem;
-  font-weight: 600;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--muted);
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: var(--space-4);
 }
 
 .error {
-  color: var(--danger);
   margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--text-sm);
 }
 
-.row {
-  display: flex;
-  gap: 0.5rem;
+.chip {
+  display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+/* A soft placeholder block while data loads, instead of "Loading…" text jumping around. */
+.skeleton {
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+  min-height: 88px;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* People who ask their phone for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

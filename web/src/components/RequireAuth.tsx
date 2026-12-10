@@ -16,8 +16,17 @@ export function RequireAuth({ children }: { children: (user: User) => React.Reac
     if (!loading && !user) router.replace("/login");
   }, [loading, user, router]);
 
-  if (!user) {
-    return <p className="muted">Loading…</p>;
-  }
+  if (!user) return <Skeletons />;
   return <>{children(user)}</>;
+}
+
+/** Placeholder blocks shown while data loads. */
+export function Skeletons({ count = 3 }: { count?: number }) {
+  return (
+    <div className="stack" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="skeleton" />
+      ))}
+    </div>
+  );
 }

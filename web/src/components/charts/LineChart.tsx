@@ -63,9 +63,20 @@ export function LineChart({ points, secondary, unit, title }: Props) {
       {secondaryCoords.length > 1 && (
         <path className={styles.secondary} d={linePath(secondaryCoords)} />
       )}
+      {/* Soft fill under the line: the line path, then down to the axis and back. */}
+      <path
+        className={styles.area}
+        d={`${linePath(coords)} L${coords.at(-1)!.x} ${HEIGHT - PAD.bottom} L${coords[0].x} ${HEIGHT - PAD.bottom} Z`}
+      />
       <path className={styles.line} d={linePath(coords)} />
       {coords.map((c, i) => (
-        <circle key={i} className={styles.dot} cx={c.x} cy={c.y} r={3}>
+        <circle
+          key={i}
+          className={i === coords.length - 1 ? styles.lastDot : styles.dot}
+          cx={c.x}
+          cy={c.y}
+          r={i === coords.length - 1 ? 5 : 3}
+        >
           <title>
             {points[i].label}: {points[i].value} {unit}
           </title>

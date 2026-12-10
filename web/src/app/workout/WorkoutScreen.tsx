@@ -9,6 +9,7 @@ import { ExerciseLogger, type NewSet } from "@/components/ExerciseLogger";
 import { ExercisePicker } from "@/components/ExercisePicker";
 import { RequireAuth } from "@/components/RequireAuth";
 import { RestTimer } from "@/components/RestTimer";
+import { PlusIcon } from "@/components/icons";
 import { api, send, ApiError } from "@/lib/api";
 import { formatDuration } from "@/lib/timer";
 import type { Template, User, Workout, WorkoutSet } from "@/lib/types";
@@ -33,7 +34,7 @@ function ActiveOrStart({ user }: { user: User }) {
   }, []);
 
   if (error) return <p className="error">{error}</p>;
-  if (workout === undefined) return <p className="muted">Loading…</p>;
+  if (workout === undefined) return <div className="skeleton" />;
   if (workout === null) return <StartPanel onStarted={setWorkout} />;
   return <ActiveWorkout user={user} workout={workout} setWorkout={setWorkout} />;
 }
@@ -56,27 +57,40 @@ function StartPanel({ onStarted }: { onStarted: (w: Workout) => void }) {
 
   return (
     <>
-      <h1>Start a workout</h1>
+      <header>
+        <p className="eyebrow">Ready when you are</p>
+        <h1>Start a workout</h1>
+      </header>
       {error && <p className="error">{error}</p>}
-      <button className="btn btn-primary btn-block" onClick={() => start(null)}>
-        Start empty workout
+      <button className="btn btn-primary btn-lg btn-block" onClick={() => start(null)}>
+        <PlusIcon size={20} /> Start empty workout
       </button>
-      <div className="card form">
-        <h2>From a template</h2>
+      <section className="stack">
+        <div className={styles.sectionHeader}>
+          <h3>Your templates</h3>
+          <Link href="/templates">Manage</Link>
+        </div>
         {templates === null ? (
-          <p className="muted">Loading…</p>
+          <div className="skeleton" />
         ) : templates.length === 0 ? (
-          <p className="muted">No templates yet. Save your usual routine to start it in one tap.</p>
+          <div className={`card ${styles.empty}`}>
+            <p>Save your usual routine, like &ldquo;Push day&rdquo;, to start it in one tap.</p>
+            <Link href="/templates" className="btn">
+              Create a template
+            </Link>
+          </div>
         ) : (
           templates.map((t) => (
-            <button key={t.id} className={`btn ${styles.template}`} onClick={() => start(t.id)}>
-              <span>{t.name}</span>
-              <span className="muted">{t.exercises.length} exercises</span>
+            <button key={t.id} className={`card ${styles.template}`} onClick={() => start(t.id)}>
+              <span className={styles.templateText}>
+                <strong>{t.name}</strong>
+                <span className="muted">{t.exercises.map((e) => e.name).join(" · ")}</span>
+              </span>
+              <span className={styles.go}>Start</span>
             </button>
           ))
         )}
-        <Link href="/templates">Manage templates</Link>
-      </div>
+      </section>
     </>
   );
 }
@@ -187,15 +201,20 @@ function ActiveWorkout({ user, workout, setWorkout }: ActiveProps) {
     <>
       <header className={styles.header}>
         <div>
+          <p className="eyebrow">
+            <span className={styles.live} aria-hidden /> In progress ·{" "}
+            {formatDuration(workout.started_at, now)}
+          </p>
           <h1>{workout.template_name ?? "Workout"}</h1>
-          <p className="muted">{formatDuration(workout.started_at, now)}</p>
         </div>
         <button className="btn btn-primary" onClick={finish}>
           Finish
         </button>
       </header>
 
-      {restEndsAt !== null && <RestTimer endsAt={restEndsAt} onChange={changeRest} />}
+      {restEndsAt !== null && (
+        <RestTimer endsAt={restEndsAt} totalSeconds={REST_SECONDS} onChange={changeRest} />
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
@@ -230,8 +249,8 @@ function ActiveWorkout({ user, workout, setWorkout }: ActiveProps) {
           />
         </div>
       ) : (
-        <button className="btn btn-block" onClick={() => setPicking(true)}>
-          + Add exercise
+        <button className={`btn btn-lg btn-block ${styles.addExercise}`} onClick={() => setPicking(true)}>
+          <PlusIcon size={20} /> Add exercise
         </button>
       )}
     </>

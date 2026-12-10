@@ -1,0 +1,33 @@
+.auth {
+  min-height: 100dvh;
+  justify-content: center;
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
+}
+
+.brand {
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.auth p {
+  margin: var(--space-2) 0 0;
+}
+
+.hint {
+  font-weight: 400;
+  font-size: var(--text-xs);
+}
+
+.switch {
+  text-align: center;
+}
+
+.privacy {
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.privacy a {
+  color: var(--muted);
+}

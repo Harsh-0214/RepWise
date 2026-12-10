@@ -1,26 +1,28 @@
 .status {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-xs);
+  color: var(--muted);
 }
 
 .dot {
   display: inline-block;
-  width: 0.625rem;
-  height: 0.625rem;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
 
 .checking {
-  background: #9ca3af;
+  background: var(--muted);
 }
 
 .ok {
-  background: #22c55e;
+  background: var(--accent-ink);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .down {
-  background: #ef4444;
+  background: var(--danger);
 }

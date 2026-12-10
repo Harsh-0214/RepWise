@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { labelize } from "@/lib/format";
 import { MUSCLE_GROUPS, type Exercise } from "@/lib/types";
+import { PlusIcon } from "./icons";
 import styles from "./ExercisePicker.module.css";
 
 type Props = {
@@ -63,7 +64,7 @@ export function ExercisePicker({ onPick, reloadKey = 0 }: Props) {
       </div>
       {error && <p className="error">{error}</p>}
       {exercises === null ? (
-        <p className="muted">Loading…</p>
+        <div className="skeleton" />
       ) : exercises.length === 0 ? (
         <p className="muted">No exercises match.</p>
       ) : (
@@ -71,13 +72,23 @@ export function ExercisePicker({ onPick, reloadKey = 0 }: Props) {
           {exercises.map((exercise) => {
             const content = (
               <>
-                <span className={styles.name}>
-                  {exercise.name}
-                  {exercise.is_custom && <span className={styles.badge}>Custom</span>}
+                <span className={styles.avatar} aria-hidden>
+                  {exercise.name.charAt(0)}
                 </span>
-                <span className="muted">
-                  {labelize(exercise.muscle_group)} · {labelize(exercise.equipment)}
+                <span className={styles.text}>
+                  <span className={styles.name}>
+                    {exercise.name}
+                    {exercise.is_custom && <span className="chip">Custom</span>}
+                  </span>
+                  <span className={styles.meta}>
+                    {labelize(exercise.muscle_group)} · {labelize(exercise.equipment)}
+                  </span>
                 </span>
+                {onPick && (
+                  <span className={styles.add}>
+                    <PlusIcon size={20} />
+                  </span>
+                )}
               </>
             );
             return (

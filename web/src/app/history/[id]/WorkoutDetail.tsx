@@ -41,7 +41,7 @@ export function WorkoutDetail({ id }: { id: number }) {
   }
 
   if (error) return <p className="error">{error}</p>;
-  if (!workout) return <p className="muted">Loading…</p>;
+  if (!workout) return <div className="skeleton" />;
 
   const working = workout.sets.filter((s) => !s.is_warmup);
   const volume = working.reduce((sum, s) => sum + s.weight_kg * s.reps, 0);
@@ -51,9 +51,13 @@ export function WorkoutDetail({ id }: { id: number }) {
     <RequireAuth>
       {(user) => (
         <>
-          <Link href="/history">← History</Link>
-          <h1>{workout.template_name ?? "Workout"}</h1>
-          <p className="muted">{dateTime(workout.started_at)}</p>
+          <Link href="/history" className={styles.back}>
+            ← History
+          </Link>
+          <header>
+            <p className="eyebrow">{dateTime(workout.started_at)}</p>
+            <h1>{workout.template_name ?? "Workout"}</h1>
+          </header>
           <div className={`card ${styles.stats}`}>
             <div className={styles.stat}>
               <strong>
@@ -74,15 +78,18 @@ export function WorkoutDetail({ id }: { id: number }) {
           </div>
           {blocks.map((b) => (
             <section key={b.exercise_id} className="card">
-              <h2>
-                <Link href={`/progress?exercise=${b.exercise_id}`}>{b.name}</Link>
-              </h2>
+              <Link href={`/progress?exercise=${b.exercise_id}`} className={styles.exerciseLink}>
+                <h2>{b.name}</h2>
+                <span>Progress</span>
+              </Link>
               <ol className={styles.sets}>
                 {b.sets.map((s) => (
-                  <li key={s.id}>
-                    {formatWeight(s.weight_kg, user.units)} × {s.reps}
-                    {s.rpe !== null && ` @ RPE ${s.rpe}`}
-                    {s.is_warmup && <span className="muted"> (warm-up)</span>}
+                  <li key={s.id} className={s.is_warmup ? styles.warmupRow : undefined}>
+                    <span className={styles.setNo}>{s.is_warmup ? "W" : s.set_number}</span>
+                    <strong>
+                      {formatWeight(s.weight_kg, user.units)} × {s.reps}
+                    </strong>
+                    {s.rpe !== null && <span className="muted">RPE {s.rpe}</span>}
                   </li>
                 ))}
               </ol>
