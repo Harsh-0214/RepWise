@@ -4,7 +4,16 @@
 
 A gym and health tracker you can install on your phone: log workouts and health metrics, see your progress, and get a weekly AI coach report.
 
-> **Status: Milestone 0 (setup).** No features yet. The home page only checks that it can reach the API. Live link coming once it's deployed.
+**Live app:** https://repwise-rust.vercel.app · **API docs:** https://repwise-api-849004478098.us-central1.run.app/docs
+
+> **Status: Milestone 1 (accounts and exercise library).** You can sign up, log in, browse and search 134 built-in exercises, add your own, change your settings, export your data and delete your account.
+
+## Features so far
+
+- **Accounts:** sign up and log in with email and password. You stay signed in for 30 days on that device.
+- **Exercise library:** 134 common lifts, searchable by name and filterable by muscle group. Add custom exercises that only you can see.
+- **Profile:** name, kg or lb, main goal, time zone.
+- **Your data:** download everything as a JSON file, or delete your account and all its data.
 
 ## Tech stack
 
@@ -13,7 +22,7 @@ A gym and health tracker you can install on your phone: log workouts and health 
 | Web app | Next.js (React) with TypeScript, plain CSS (CSS Modules) |
 | API | Python, FastAPI |
 | Database | PostgreSQL, hand-written SQL (no ORM), migrations as plain `.sql` files |
-| Tests | PyTest |
+| Tests | PyTest (API), Node.js built-in test runner (web logic) |
 | CI | GitHub Actions |
 | Local dev | Docker Compose |
 | Hosting | Web on Vercel; API on Google Cloud Run; Postgres in Docker on a Google Compute Engine VM (all free tiers) |
@@ -30,19 +39,60 @@ Next.js web app  ──HTTPS──▶  FastAPI API  ──SQL──▶  PostgreS
 
 The API is its own service instead of living inside Next.js, so all business logic, auth and data access sit in one tested Python backend.
 
+The browser only ever talks to the web app's own address. Requests to `/api/...` are forwarded by Next.js to the FastAPI service (a "rewrite" in `web/next.config.ts`). Because the page and the API look like the same site to the browser, the sign-in cookie is a normal first-party cookie, which Safari and Chrome both accept.
+
+## Design decisions
+
+**Sign-in uses server-side sessions, not JWTs.** When you log in, the API creates a random 256-bit token, stores only its SHA-256 hash in the `sessions` table, and sends the token to the browser in a cookie that is:
+- `HttpOnly`, so JavaScript (and any XSS bug) can't read it,
+- `Secure`, so it only travels over HTTPS,
+- `SameSite=Lax`, so other sites can't make your browser send it with a form post (CSRF).
+
+Logging out deletes the row, so the token stops working at once. A JWT can't be revoked before it expires without extra machinery, and needs a library this project doesn't otherwise use.
+
+**Passwords are hashed with scrypt** from Python's standard library, with a random salt per password. Login gives the same error, and takes the same time, for an unknown email and a wrong password, so it doesn't reveal who has an account.
+
+**Every query for user data filters by the signed-in user's id.** Tests sign in as two users and check that neither can see or change the other's data (`api/tests/`).
+
+**Errors always look the same:** `{"detail": "a readable message"}` with the right status code (401 not signed in, 403 not allowed, 404 not found, 409 already exists, 422 invalid input).
+
+## API endpoints
+
+Full interactive docs at `/docs` on the API. Everything except `/health` and `/auth/*` needs you to be signed in.
+
+| Method and path | What it does |
+|---|---|
+| `POST /auth/register` | Create an account and sign in |
+| `POST /auth/login` | Sign in |
+| `POST /auth/logout` | Sign out (deletes the session) |
+| `GET /me` · `PATCH /me` | Read or update your profile |
+| `GET /me/export` | Download all your data as JSON |
+| `DELETE /me` | Delete your account and all its data (needs your password) |
+| `GET /exercises?q=&muscle=&limit=&offset=` | Built-in plus your custom exercises |
+| `POST /exercises` | Add a custom exercise |
+
+## Database
+
+Tables so far: `users`, `sessions`, `exercises`. Each change is a numbered file in [`api/migrations/`](api/migrations/).
+
 ## Folder layout
 
 ```
 api/                  FastAPI service
-  app/main.py         the app and its endpoints (just /health for now)
+  app/main.py         creates the app and plugs in each group of routes
+  app/auth.py         register, login, logout, and the "must be signed in" check
+  app/security.py     password hashing and session tokens
+  app/errors.py       one error format for every failure
+  app/routers/        the other endpoints, one file per area (users, exercises)
   app/config.py       reads settings from environment variables
   app/db.py           opens database connections
   app/migrate.py      applies the .sql files in migrations/
   migrations/         one .sql file per database change
   tests/              PyTest tests
 web/                  Next.js app
-  src/app/            pages (App Router)
+  src/app/            pages (App Router), one folder per URL
   src/components/     reusable React components
+  src/lib/            API client, types and small helpers (with *.test.ts tests)
 docs/                 project plan, deploy guide and GCP notes
 docker-compose.yml    runs Postgres and the API locally
 .github/workflows/    CI: lint, type check, tests
@@ -68,7 +118,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. It should say **API is up**.
+Open http://localhost:3000 and create an account. The web app forwards `/api/...` to the API on port 8000.
 
 ## Run the checks
 
@@ -91,12 +141,13 @@ pytest                             # tests
 cd web
 npm run lint
 npm run typecheck
+npm test                           # unit tests (Node's built-in test runner)
 npm run build
 ```
 
 ## Database changes
 
-Add a new file in `api/migrations/` named with the next number, like `0001_create_users.sql`, containing plain SQL. It runs automatically when the API starts. To run it by hand: `cd api && python -m app.migrate`. Never edit a migration that has already run; add a new one.
+Add a new file in `api/migrations/` named with the next number, like `0003_add_workouts.sql`, containing plain SQL. It runs automatically when the API starts. To run it by hand: `cd api && python -m app.migrate`. Never edit a migration that has already run; add a new one.
 
 ## Settings
 
@@ -113,7 +164,7 @@ New to Google Cloud? [docs/GCP_NOTES.md](docs/GCP_NOTES.md) explains each GCP pi
 ## Roadmap
 
 - [x] 0. Setup: monorepo, Docker Compose, CI
-- [ ] 1. Accounts and exercise library
+- [x] 1. Accounts and exercise library
 - [ ] 2. Workout logging
 - [ ] 3. History and progress charts
 - [ ] 4. Health metrics

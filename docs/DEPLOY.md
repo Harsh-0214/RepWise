@@ -143,13 +143,15 @@ Check it: open `<API URL>/health` and you should see `{"status":"ok"}`.
 Your Vercel project `repwise` is already linked to this repo. In Vercel, open **repwise > Settings**:
 
 1. **Build and Deployment > Root Directory** must be `web`.
-2. **Environment Variables**: add `NEXT_PUBLIC_API_URL` = the API URL from step 5 (no trailing slash), for Production and Preview.
-3. **Deployments**: redeploy the latest `main` deployment so it picks up the variable.
+2. **Environment Variables** (optional): the web app forwards `/api/...` requests to the live Cloud Run URL by default (see `web/next.config.ts`). Only if your API URL is different, add `API_URL` = the API URL from step 5 (no trailing slash) for Production and Preview, then redeploy the latest `main` deployment.
+3. Nothing else to set: `NEXT_PUBLIC_API_URL` is no longer used.
 4. **Deployment Protection**: if visitors are asked to log in to Vercel, set Vercel Authentication to apply to preview deployments only, so the production URL is public.
 
 Every push to `main` redeploys the web app automatically, and every pull request gets a preview link.
 
 ## 7. Connect them
+
+The browser only talks to the Vercel site, which forwards `/api/...` to Cloud Run on the server side, so CORS is not needed for the live site. It is still worth allowing your Vercel URL in case you call the API directly:
 
 ```bash
 gcloud run services update repwise-api \

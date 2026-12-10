@@ -1,12 +1,15 @@
-"""FastAPI application entry point."""
+"""FastAPI application entry point: creates the app and plugs in each group of routes."""
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app import auth
 from app.config import get_settings
+from app.errors import register_error_handlers
+from app.routers import exercises, users
 
-app = FastAPI(title="Repwise API", version="0.1.0")
+app = FastAPI(title="Repwise API", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -15,6 +18,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+register_error_handlers(app)
+
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(exercises.router)
 
 
 class HealthResponse(BaseModel):

@@ -1,15 +1,29 @@
-/* Global styles: colors as CSS variables so dark mode is one override. */
+/* Global styles: colors as CSS variables so dark mode is one override.
+   Shared building blocks (buttons, inputs, cards) live here as plain classes; page-specific
+   layout lives in each page's CSS Module. */
 :root {
   --background: #ffffff;
+  --surface: #f5f5f4;
+  --border: #e7e5e4;
   --foreground: #171717;
-  --muted: #525252;
+  --muted: #57534e;
+  --accent: #ea580c;
+  --accent-contrast: #ffffff;
+  --danger: #dc2626;
+  --success: #16a34a;
+  --radius: 12px;
+  --nav-height: 64px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --muted: #a3a3a3;
+    --background: #0c0a09;
+    --surface: #1c1917;
+    --border: #292524;
+    --foreground: #f5f5f4;
+    --muted: #a8a29e;
+    --accent: #fb923c;
+    --accent-contrast: #1c1917;
   }
 }
 
@@ -19,7 +33,7 @@
 
 html,
 body {
-  height: 100%;
+  min-height: 100%;
   margin: 0;
 }
 
@@ -30,4 +44,113 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+/* Page container: phone width first, centered on bigger screens. Bottom padding leaves room
+   for the fixed navigation bar. */
+.page {
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem calc(var(--nav-height) + 1.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+/* Buttons and inputs are at least 44px tall: Apple's and Google's minimum tap target. */
+.btn {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.btn-danger {
+  color: var(--danger);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.input,
+.select {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 0.75rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS Safari from zooming in when the input is focused */
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.error {
+  color: var(--danger);
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
