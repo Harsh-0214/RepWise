@@ -78,6 +78,7 @@ export type WorkoutSet = {
   rpe: number | null;
   is_warmup: boolean;
   completed_at: string;
+  client_id?: string | null;
 };
 
 export type Workout = {

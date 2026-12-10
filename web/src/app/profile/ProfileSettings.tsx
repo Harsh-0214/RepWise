@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { RequireAuth } from "@/components/RequireAuth";
 import { api, send, ApiError } from "@/lib/api";
+import { clearOutbox } from "@/lib/outbox";
 import type { User } from "@/lib/types";
 
 export function ProfileSettings() {
@@ -46,6 +47,7 @@ export function ProfileSettings() {
 
   async function logOut() {
     await send("POST", "/auth/logout");
+    await clearOutbox().catch(() => {}); // don't leave unsynced sets for the next person
     setUser(null);
     router.replace("/login");
   }
@@ -57,6 +59,7 @@ export function ProfileSettings() {
     if (!password) return;
     try {
       await send("DELETE", "/me", { password });
+      await clearOutbox().catch(() => {});
       setUser(null);
       router.replace("/register");
     } catch (err) {

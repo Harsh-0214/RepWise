@@ -84,7 +84,6 @@ export function ExerciseLogger({ block, units, onLog, onDelete }: Props) {
                 className={styles.remove}
                 onClick={() => onDelete(set.id)}
                 aria-label={`Delete set ${set.set_number}`}
-                disabled={set.id < 0}
               >
                 ✕
               </button>

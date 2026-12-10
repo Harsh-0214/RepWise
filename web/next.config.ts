@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Builds a self-contained server in .next/standalone so the Docker image stays small (Cloud Run or anywhere that runs Docker).
   output: "standalone",
+  async headers() {
+    // The browser must always check for a new service worker, or a fix could take days to land.
+    return [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] }];
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/:path*` }];
   },
