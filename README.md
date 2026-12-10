@@ -1,4 +1,6 @@
-# Repwise
+# RepWise
+
+<img src="docs/design/logo.png" alt="RepWise logo" width="480">
 
 [![CI](https://github.com/Harsh-0214/RepWise/actions/workflows/ci.yml/badge.svg)](https://github.com/Harsh-0214/RepWise/actions/workflows/ci.yml)
 
@@ -7,6 +9,8 @@ A gym and health tracker you can install on your phone: log workouts and health 
 **Live app:** https://repwise-rust.vercel.app · **API docs:** https://repwise-api-849004478098.us-central1.run.app/docs
 
 > **Status: Milestone 3 (history and progress).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), look back at past workouts, and see your records, estimated 1RM and weekly volume as charts.
+
+![RepWise screens in dark mode](docs/design/after-dark.png)
 
 ## Features so far
 
@@ -45,6 +49,10 @@ Next.js web app  ──HTTPS──▶  FastAPI API  ──SQL──▶  PostgreS
 The API is its own service instead of living inside Next.js, so all business logic, auth and data access sit in one tested Python backend.
 
 The browser only ever talks to the web app's own address. Requests to `/api/...` are forwarded by Next.js to the FastAPI service (a "rewrite" in `web/next.config.ts`). Because the page and the API look like the same site to the browser, the sign-in cookie is a normal first-party cookie, which Safari and Chrome both accept.
+
+## Look and feel
+
+Dark-first design with a "volt" yellow-green brand color, one variable font (Archivo), 48 px minimum tap targets and big steppers for logging between sets, and short, purposeful animations that switch off when your phone asks for reduced motion. Light mode follows your phone's setting. The logo, app icons and share images are original and hand-drawn in SVG. Details: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Design decisions
 
@@ -119,7 +127,9 @@ web/                  Next.js app
   src/app/            pages (App Router), one folder per URL
   src/components/     reusable React components
   src/lib/            API client, types and small helpers (with *.test.ts tests)
-docs/                 project plan, deploy guide and GCP notes
+  src/app/globals.css design tokens (colors, type, spacing, motion) and shared classes
+  public/icons/       app icons for phones (the manifest is src/app/manifest.ts)
+docs/                 project plan, deploy guide, GCP notes and the design system
 docker-compose.yml    runs Postgres and the API locally
 .github/workflows/    CI: lint, type check, tests
 ```

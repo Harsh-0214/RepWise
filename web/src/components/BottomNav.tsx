@@ -4,14 +4,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
+import { DumbbellIcon, HistoryIcon, HomeIcon, ListIcon, UserIcon } from "./icons";
 import styles from "./BottomNav.module.css";
 
 const TABS = [
-  { href: "/", label: "Home" },
-  { href: "/workout", label: "Workout" },
-  { href: "/history", label: "History" },
-  { href: "/exercises", label: "Exercises" },
-  { href: "/profile", label: "Profile" },
+  { href: "/", label: "Home", Icon: HomeIcon, also: [] as string[] },
+  { href: "/workout", label: "Workout", Icon: DumbbellIcon, also: ["/templates"] },
+  { href: "/history", label: "History", Icon: HistoryIcon, also: ["/progress"] },
+  { href: "/exercises", label: "Exercises", Icon: ListIcon, also: [] },
+  { href: "/profile", label: "Profile", Icon: UserIcon, also: ["/privacy"] },
 ];
 
 export function BottomNav() {
@@ -21,20 +22,22 @@ export function BottomNav() {
 
   return (
     <nav className={styles.nav} aria-label="Main">
-      {TABS.map((tab) => {
-        // Progress is reached from History, so keep the History tab lit there too.
+      {TABS.map(({ href, label, Icon, also }) => {
         const active =
-          tab.href === "/"
+          href === "/"
             ? pathname === "/"
-            : pathname.startsWith(tab.href) || (tab.href === "/history" && pathname === "/progress");
+            : [href, ...also].some((p) => pathname === p || pathname.startsWith(`${p}/`));
         return (
           <Link
-            key={tab.href}
-            href={tab.href}
+            key={href}
+            href={href}
             className={`${styles.tab} ${active ? styles.active : ""}`}
             aria-current={active ? "page" : undefined}
           >
-            {tab.label}
+            <span className={styles.icon}>
+              <Icon size={22} />
+            </span>
+            {label}
           </Link>
         );
       })}

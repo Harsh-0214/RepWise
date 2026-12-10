@@ -1,17 +1,106 @@
 .header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
+  align-items: flex-end;
+  gap: var(--space-4);
 }
 
-.header p {
-  margin: 0.2rem 0 0;
+.header h1 {
+  margin-top: var(--space-1);
+}
+
+/* A pulsing dot: this workout is live. */
+.live {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--accent-ink);
+  vertical-align: middle;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.sectionHeader a {
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.empty p {
+  margin: 0;
+  color: var(--muted);
 }
 
 .template {
-  justify-content: space-between;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--fast) var(--ease-out),
+    border-color var(--fast);
+}
+
+.template:active {
+  transform: scale(0.98);
+  border-color: var(--accent-ink);
+}
+
+.templateText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.templateText strong {
+  font-size: 1.05rem;
+}
+
+.templateText span {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.go {
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 750;
+  font-size: var(--text-sm);
+}
+
+.addExercise {
+  border-style: dashed;
+  background: transparent;
 }
 
 .pickerHeader {

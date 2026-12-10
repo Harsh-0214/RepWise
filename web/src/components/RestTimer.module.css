@@ -1,33 +1,72 @@
 .timer {
   position: sticky;
-  top: 0.5rem;
+  top: calc(var(--space-2) + env(safe-area-inset-top));
   z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  overflow: hidden;
   border-radius: var(--radius);
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+  animation: drop-in var(--medium) var(--ease-out);
 }
 
-.timer :global(.btn) {
-  min-width: 44px;
-  padding: 0 0.6rem;
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+/* The bar shrinks from right to left as rest runs out. */
+.bar {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-soft);
+  transform-origin: left;
+  transition: transform 250ms linear;
+}
+
+.content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
 }
 
 .done {
-  background: var(--success);
-  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .label {
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .clock {
   flex: 1;
-  font-size: 1.6rem;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.adjust {
+  min-width: var(--tap);
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  font: inherit;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.adjust:active {
+  transform: scale(0.95);
 }

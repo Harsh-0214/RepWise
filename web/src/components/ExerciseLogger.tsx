@@ -55,12 +55,13 @@ export function ExerciseLogger({ block, units, onLog, onDelete }: Props) {
   }
 
   const target = block.target;
+  const nextNumber = block.sets.filter((s) => !s.is_warmup).length + 1;
   return (
     <section className={`card ${styles.block}`}>
       <header className={styles.header}>
         <h2>{block.name}</h2>
         {target && (
-          <span className="muted">
+          <span className="chip">
             {target.target_sets} × {target.target_rep_min}–{target.target_rep_max}
           </span>
         )}
@@ -70,11 +71,15 @@ export function ExerciseLogger({ block, units, onLog, onDelete }: Props) {
         <ol className={styles.sets}>
           {block.sets.map((set) => (
             <li key={set.id} className={set.id < 0 ? styles.pending : undefined}>
-              <span className={styles.setNumber}>{set.is_warmup ? "W" : set.set_number}</span>
-              <span>
-                {formatWeight(set.weight_kg, units)} × {set.reps}
-                {set.rpe !== null && <span className="muted"> @ RPE {set.rpe}</span>}
+              <span className={`${styles.setNumber} ${set.is_warmup ? styles.warm : ""}`}>
+                {set.is_warmup ? "W" : set.set_number}
               </span>
+              <span className={`${styles.setValue} num`}>
+                {formatWeight(set.weight_kg, units)}
+                <span className={styles.times}>×</span>
+                {set.reps}
+              </span>
+              {set.rpe !== null && <span className={styles.rpe}>RPE {set.rpe}</span>}
               <button
                 className={styles.remove}
                 onClick={() => onDelete(set.id)}
@@ -89,49 +94,67 @@ export function ExerciseLogger({ block, units, onLog, onDelete }: Props) {
       )}
 
       <form className={styles.entry} onSubmit={submit}>
-        <div className={styles.weight}>
-          <button type="button" className="btn" onClick={() => nudgeWeight(-1)} aria-label="Less weight">
+        <div className={styles.stepper}>
+          <span className={styles.stepLabel}>{units}</span>
+          <button type="button" onClick={() => nudgeWeight(-1)} aria-label="Less weight">
             −
           </button>
           <input
-            className="input"
+            className="num"
             inputMode="decimal"
-            placeholder={units}
+            placeholder="0"
             value={weight}
             onChange={(e) => setWeight(e.target.value.replace(",", "."))}
             aria-label={`Weight in ${units}`}
           />
-          <button type="button" className="btn" onClick={() => nudgeWeight(1)} aria-label="More weight">
+          <button type="button" onClick={() => nudgeWeight(1)} aria-label="More weight">
             +
           </button>
         </div>
-        <input
-          className="input"
-          inputMode="numeric"
-          placeholder="reps"
-          value={reps}
-          onChange={(e) => setReps(e.target.value.replace(/\D/g, ""))}
-          aria-label="Reps"
-        />
+        <div className={styles.stepper}>
+          <span className={styles.stepLabel}>reps</span>
+          <button
+            type="button"
+            onClick={() => setReps(String(Math.max(0, (Number(reps) || 0) - 1)))}
+            aria-label="One rep less"
+          >
+            −
+          </button>
+          <input
+            className="num"
+            inputMode="numeric"
+            placeholder="0"
+            value={reps}
+            onChange={(e) => setReps(e.target.value.replace(/\D/g, ""))}
+            aria-label="Reps"
+          />
+          <button
+            type="button"
+            onClick={() => setReps(String((Number(reps) || 0) + 1))}
+            aria-label="One rep more"
+          >
+            +
+          </button>
+        </div>
         <select
           className="select"
           value={rpe}
           onChange={(e) => setRpe(e.target.value)}
           aria-label="RPE (optional)"
         >
-          <option value="">RPE</option>
+          <option value="">RPE (optional)</option>
           {[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((v) => (
             <option key={v} value={v}>
-              {v}
+              RPE {v}
             </option>
           ))}
         </select>
-        <label className={styles.warmup}>
+        <label className={`${styles.warmup} ${warmup ? styles.warmupOn : ""}`}>
           <input type="checkbox" checked={warmup} onChange={(e) => setWarmup(e.target.checked)} />
           Warm-up
         </label>
-        <button className={`btn btn-primary ${styles.log}`} disabled={!valid}>
-          Log set
+        <button className={`btn btn-primary btn-lg ${styles.log}`} disabled={!valid}>
+          {warmup ? "Log warm-up" : `Log set ${nextNumber}`}
         </button>
       </form>
     </section>

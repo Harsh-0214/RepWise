@@ -4,9 +4,12 @@
   right: 0;
   bottom: 0;
   height: calc(var(--nav-height) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom); /* space for the iPhone home bar */
+  padding: 0 var(--space-2) env(safe-area-inset-bottom); /* space for the iPhone home bar */
   display: flex;
-  background: var(--surface);
+  /* Frosted glass: content scrolling underneath stays faintly visible. */
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(16px);
+  -webkit-backdrop-filter: saturate(1.4) blur(16px);
   border-top: 1px solid var(--border);
   z-index: 10;
 }
@@ -14,14 +17,39 @@
 .tab {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 0.85rem;
-  font-weight: 600;
+  gap: 2px;
+  font-size: 0.7rem;
+  font-weight: 650;
   color: var(--muted);
   text-decoration: none;
+  transition: color var(--fast);
+}
+
+.icon {
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--medium) var(--ease-out),
+    transform var(--fast) var(--ease-out);
+}
+
+.tab:active .icon {
+  transform: scale(0.92);
 }
 
 .active {
-  color: var(--accent);
+  color: var(--text);
+}
+
+/* The active tab gets a volt pill behind its icon. */
+.active .icon {
+  background: var(--accent);
+  color: var(--on-accent);
 }

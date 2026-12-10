@@ -6,7 +6,10 @@ export const metadata: Metadata = { title: "Profile · Repwise" };
 export default function ProfilePage() {
   return (
     <main className="page">
-      <h1>Profile</h1>
+      <header>
+        <p className="eyebrow">Account</p>
+        <h1>Profile</h1>
+      </header>
       <ProfileSettings />
     </main>
   );

@@ -7,9 +7,12 @@ export const metadata: Metadata = { title: "Progress · Repwise" };
 export default function ProgressPage() {
   return (
     <main className="page">
-      <h1>Progress</h1>
+      <header>
+        <p className="eyebrow">Your numbers</p>
+        <h1>Progress</h1>
+      </header>
       {/* ProgressView reads ?exercise= from the URL, which needs a Suspense boundary. */}
-      <Suspense fallback={<p className="muted">Loading…</p>}>
+      <Suspense fallback={<div className="skeleton" />}>
         <ProgressView />
       </Suspense>
     </main>

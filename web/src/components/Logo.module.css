@@ -1,0 +1,41 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.mark {
+  flex: none;
+}
+
+.tile {
+  fill: #0b0d0c;
+}
+
+.glyph {
+  stroke: #d4ff3a;
+}
+
+.hole {
+  fill: #d4ff3a;
+}
+
+/* On the dark background the tile needs an edge to stand out. */
+@media (prefers-color-scheme: dark) {
+  .tile {
+    fill: #1c211e;
+  }
+}
+
+.word {
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.wise {
+  color: var(--accent-ink);
+}

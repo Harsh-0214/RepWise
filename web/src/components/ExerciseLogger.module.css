@@ -1,18 +1,15 @@
 .block {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-4);
+  animation: page-in var(--medium) var(--ease-out);
 }
 
 .header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
-.header h2 {
-  font-size: 1.1rem;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .sets {
@@ -21,80 +18,179 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .sets li {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 36px;
-  font-variant-numeric: tabular-nums;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  animation: set-in 280ms var(--ease-out);
+}
+
+/* A new set pops in, so you can see it registered without looking twice. */
+@keyframes set-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
 }
 
 .pending {
-  opacity: 0.5; /* saved on screen, still on its way to the server */
+  opacity: 0.55; /* shown on screen, still on its way to the server */
 }
 
 .setNumber {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 999px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--border);
-  font-size: 0.8rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.warm {
+  background: var(--border-strong);
+  color: var(--text);
+}
+
+.setValue {
   font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.times {
+  margin: 0 0.35em;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.rpe {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-weight: 600;
 }
 
 .remove {
   margin-left: auto;
-  min-width: 44px;
-  min-height: 36px;
+  min-width: var(--tap);
+  min-height: 40px;
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 1rem;
+  font-size: 0.95rem;
   cursor: pointer;
 }
 
 .entry {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
-.weight {
-  grid-column: 1 / -1;
+/* Big stepper: −, a large number, + . Thumb-sized all round. */
+.stepper {
+  position: relative;
   display: grid;
-  grid-template-columns: 44px 1fr 44px;
-  gap: 0.5rem;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  height: 64px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  transition: border-color var(--fast);
 }
 
-.weight :global(.btn) {
-  padding: 0;
-  font-size: 1.25rem;
+.stepper:focus-within {
+  border-color: var(--accent-ink);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.weight :global(.input) {
+.stepper button {
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.stepper button:active {
+  color: var(--accent-ink);
+}
+
+.stepper input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0 0;
+  border: 0;
+  background: none;
+  color: var(--text);
   text-align: center;
-  font-size: 1.25rem;
-  font-weight: 600;
+  font: inherit;
+  font-size: 1.6rem;
+  font-weight: 800;
+  outline: none;
+}
+
+.stepLabel {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  pointer-events: none;
 }
 
 .warmup {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  min-height: 44px;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  font-weight: 650;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
 }
 
+/* The checkbox stays in the page for keyboards and screen readers, but the whole pill is
+   the visible control. */
 .warmup input {
-  width: 20px;
-  height: 20px;
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.warmup:focus-within {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.warmupOn {
+  background: var(--accent-soft);
+  border-color: var(--accent-ink);
+  color: var(--accent-ink);
 }
 
 .log {
-  grid-column: 2 / 3;
+  grid-column: 1 / -1;
 }

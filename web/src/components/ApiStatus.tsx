@@ -7,9 +7,9 @@ import styles from "./ApiStatus.module.css";
 type Status = "checking" | "ok" | "down";
 
 const LABELS: Record<Status, string> = {
-  checking: "Checking API…",
-  ok: "API is up",
-  down: "API is unreachable",
+  checking: "Checking server…",
+  ok: "All systems running",
+  down: "Server unreachable",
 };
 
 export function ApiStatus() {

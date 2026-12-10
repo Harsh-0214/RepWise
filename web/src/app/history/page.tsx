@@ -6,7 +6,10 @@ export const metadata: Metadata = { title: "History · Repwise" };
 export default function HistoryPage() {
   return (
     <main className="page">
-      <h1>History</h1>
+      <header>
+        <p className="eyebrow">Every session</p>
+        <h1>History</h1>
+      </header>
       <WorkoutHistory />
     </main>
   );

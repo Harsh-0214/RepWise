@@ -7,6 +7,8 @@ import { useState } from "react";
 import { send, ApiError } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
+import { Logo } from "./Logo";
+import styles from "./AuthForm.module.css";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const { setUser } = useAuth();
@@ -36,13 +38,29 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   const isRegister = mode === "register";
   return (
-    <main className="page">
-      <h1>{isRegister ? "Create your account" : "Welcome back"}</h1>
-      <form className="form card" onSubmit={onSubmit}>
+    <main className={`page ${styles.auth}`}>
+      <Link href="/" aria-label="RepWise home" className={styles.brand}>
+        <Logo size={36} />
+      </Link>
+      <div>
+        <h1>{isRegister ? "Create your account" : "Welcome back"}</h1>
+        <p className="muted">
+          {isRegister
+            ? "Free, private, and ready for your next session."
+            : "Log in to pick up where you left off."}
+        </p>
+      </div>
+      <form className="form" onSubmit={onSubmit}>
         {isRegister && (
           <label className="field">
             Name
-            <input className="input" name="display_name" required maxLength={50} autoComplete="name" />
+            <input
+              className="input"
+              name="display_name"
+              required
+              maxLength={50}
+              autoComplete="name"
+            />
           </label>
         )}
         <label className="field">
@@ -60,17 +78,18 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             maxLength={128}
             autoComplete={isRegister ? "new-password" : "current-password"}
           />
+          {isRegister && <span className={styles.hint}>At least 8 characters</span>}
         </label>
         {error && (
           <p className="error" role="alert">
             {error}
           </p>
         )}
-        <button className="btn btn-primary btn-block" disabled={busy}>
-          {busy ? "Please wait…" : isRegister ? "Sign up" : "Log in"}
+        <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>
+          {busy ? "Please wait…" : isRegister ? "Create account" : "Log in"}
         </button>
       </form>
-      <p className="muted">
+      <p className={styles.switch}>
         {isRegister ? (
           <>
             Already have an account? <Link href="/login">Log in</Link>
@@ -81,8 +100,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </>
         )}
       </p>
-      <p className="muted">
-        <Link href="/privacy">How we handle your data</Link>
+      <p className={styles.privacy}>
+        <Link href="/privacy">How RepWise handles your data</Link>
       </p>
     </main>
   );
