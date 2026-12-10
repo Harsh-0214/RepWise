@@ -78,3 +78,11 @@ export const HeartIcon = (p: IconProps) => (
     <path d="M7.5 12h2.5l1.2-2 1.6 4 1.2-2h2.5" />
   </Svg>
 );
+
+/** A small spark: the coach. */
+export const SparkIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+    <path d="M12 8.5 13.2 10.8 15.5 12 13.2 13.2 12 15.5 10.8 13.2 8.5 12 10.8 10.8z" />
+  </Svg>
+);

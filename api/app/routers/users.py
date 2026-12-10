@@ -101,9 +101,15 @@ def export_my_data(user: CurrentUser, db: Db) -> dict:
         "FROM body_metrics WHERE user_id = %s ORDER BY date",
         (user.id,),
     ).fetchall()
+    coach_reports = db.execute(
+        "SELECT week_start, created_at, source, model, tokens_used, input_summary, output "
+        "FROM coach_reports WHERE user_id = %s ORDER BY created_at",
+        (user.id,),
+    ).fetchall()
     return {
         "account": user.model_dump(),
         "body_metrics": body_metrics,
+        "coach_reports": coach_reports,
         "custom_exercises": custom_exercises,
         "templates": templates,
         "workouts": workouts,

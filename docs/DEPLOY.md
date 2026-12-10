@@ -11,7 +11,7 @@ Goal: **$0 a month.** The web app goes on Vercel's free Hobby plan. The API and 
 | Database (Postgres 17) | Docker on an e2-micro VM `repwise-db` | 1 e2-micro + 30 GB standard disk in us-west1, us-central1 or us-east1 |
 | API Docker image | Artifact Registry | 0.5 GB storage |
 | Building the image | Cloud Build, default pool | 2,500 build-minutes/month on e2-standard-2 (one build is about 2 minutes) |
-| Database URL | Secret Manager | 6 secret versions |
+| Database URL (and the optional coach key) | Secret Manager | 6 secret versions |
 
 ## Staying at $0 on Google Cloud
 
@@ -173,3 +173,21 @@ gcloud run deploy repwise-api --image=$REG/api --region=us-central1
 ```
 
 Leaving out the other flags keeps every existing setting (scaling, secrets, network). The container applies new migrations when it starts. Automating this from GitHub Actions comes in a later milestone.
+
+## Optional: turn on the AI coach's write-up
+
+The coach works without this, using its rule engine for free. The Anthropic API has **no free tier**, so this is the one part of RepWise that can cost money. Only do it if you accept that, and cap it first:
+
+1. In the [Anthropic Console](https://console.anthropic.com), buy the smallest credit amount and set a low **monthly spend limit** (Settings > Limits). Credits are prepaid, so you can never be billed more than you bought.
+2. Create an API key and store it as a secret (paste the key when asked, it is not saved in your shell history):
+
+```bash
+read -s KEY && printf '%s' "$KEY" | gcloud secrets create anthropic-api-key --data-file=- && unset KEY
+gcloud secrets add-iam-policy-binding anthropic-api-key \
+  --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+  --role=roles/secretmanager.secretAccessor
+gcloud run services update repwise-api --region=us-central1 \
+  --update-secrets=ANTHROPIC_API_KEY=anthropic-api-key:latest
+```
+
+To make each report cheaper, also add `--update-env-vars=COACH_MODEL=claude-haiku-5-5`. To switch the AI off again: `gcloud run services update repwise-api --region=us-central1 --remove-secrets=ANTHROPIC_API_KEY`.

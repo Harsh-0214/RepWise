@@ -8,7 +8,7 @@ A gym and health tracker you can install on your phone: log workouts and health 
 
 **Live app:** https://repwise-rust.vercel.app · **API docs:** https://repwise-api-849004478098.us-central1.run.app/docs
 
-> **Status: Milestone 4 (health metrics).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), look back at past workouts, see your records and progress charts, and log bodyweight, sleep, water and body measurements with 7-day trends.
+> **Status: Milestone 5 (AI coach).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), look back at past workouts, see your records and progress charts, log bodyweight, sleep, water and body measurements with 7-day trends, and get coach targets for your next workout plus a weekly report.
 
 ![RepWise screens in dark mode](docs/design/after-dark.png)
 
@@ -22,6 +22,7 @@ A gym and health tracker you can install on your phone: log workouts and health 
 - **History:** every finished workout with duration, sets and volume; open one to see all sets, add notes or delete it.
 - **Progress:** working sets per week (bar chart), this week's sets per muscle group, and for each exercise its records (best estimated 1RM, heaviest set, most reps, best session volume) plus an estimated-1RM line chart. Charts are hand-drawn SVG, no chart library.
 - **Health:** a daily log of bodyweight, sleep, water and body measurements (waist, chest, hips, arm, thigh). Shows 7-day averages and the change from last week, a bodyweight chart with its 7-day average line, and a sleep chart. Pick any past day to fix or fill it in.
+- **Coach:** a target for every lift of your next workout (from a template or your last workout), and a weekly report on the last 4 weeks: consistency against your plan, stalled lifts, weekly sets per muscle, new records and next week's targets. The numbers always come from tested rules; when an Anthropic API key is set, Claude writes the report up in plain words within limits enforced in code. Without a key it works the same, rule-based and free.
 - **Profile:** name, kg or lb, main goal, time zone. Weights are stored in kg and shown in your unit.
 - **Your data:** download everything as a JSON file, or delete your account and all its data.
 
@@ -72,6 +73,14 @@ Logging out deletes the row, so the token stops working at once. A JWT can't be 
 
 **Bodyweight is shown as a 7-day average** (`api/app/metrics.py`), because daily weight swings by a kilo or more with water and food. Missed days are skipped rather than counted as zero. A day is one row (`UNIQUE (user_id, date)`), and saving a day again is an "upsert" (`INSERT ... ON CONFLICT DO UPDATE`), so double-tapping Save can never create duplicates.
 
+**The AI coach: code does the math, the model does the explaining** (`api/app/coach/`).
+1. `engine.py` is plain Python with unit tests. It uses *double progression* (keep the weight and add reps until every set reaches the top of the rep range, then add the smallest plate, 2.5 kg or 5 lb, and restart at the bottom), flags a lift as *stalled* after 3 sessions with no new best estimated 1RM (and plans a 10% deload), checks weekly sets per major muscle against a goal-based minimum, and works out adherence (sessions done vs the days a week you plan to train).
+2. The model gets a small JSON summary of those results, never raw rows and never your notes (notes are only scanned for words like "pain" in code), so nothing you type can steer the prompt.
+3. It must answer in JSON matching a Pydantic schema (`schema.py`). Invalid or unsafe output is retried once, then the rule-based report is used instead.
+4. `guardrails.py` enforces limits in code: the plan can only hold lifts the engine planned, any weight may move at most 5% from the engine's number, reps stay in the rep range, text that drifts into medical advice is rejected, and a pain warning is always kept. Every report carries a "not medical advice" line.
+5. Cost control: up to 5 new reports per user per day (`429` after that), a report is reused when the week and the data haven't changed, each call is capped at 4,000 tokens, and tokens used are stored with the report and logged (the key never is).
+6. Evals: 13 fixed example lifters (`evals.py`: beginner, stalled squat, skipping workouts, low leg volume, reported pain, pounds, bodyweight and more) run through the engine and the guardrails on every push, including a "wild model" that doubles every weight. With a key, `python -m app.coach.evals` runs the same cases against the real model.
+
 **Errors always look the same:** `{"detail": "a readable message"}` with the right status code (401 not signed in, 403 not allowed, 404 not found, 409 already exists, 422 invalid input).
 
 ## API endpoints
@@ -103,10 +112,13 @@ Full interactive docs at `/docs` on the API. Everything except `/health` and `/a
 | `GET /metrics?from=&to=` | Logged days with the 7-day bodyweight average (default: last 30 days) |
 | `GET /metrics/summary` | This week's averages and the change from last week |
 | `GET/DELETE /metrics/{date}` | Read or delete one day |
+| `POST /coach/next-workout` | Targets for each lift of a template, or of your last workout (rules only, free) |
+| `POST /coach/weekly-report` | This week's coach report (cached for the same data; 5 new ones a day) |
+| `GET /coach/reports?limit=` | Your past coach reports, newest first |
 
 ## Database
 
-Tables so far: `users`, `sessions`, `exercises`, `workout_templates`, `template_exercises`, `workouts`, `workout_sets`, `body_metrics`. Each change is a numbered file in [`api/migrations/`](api/migrations/).
+Tables so far: `users`, `sessions`, `exercises`, `workout_templates`, `template_exercises`, `workouts`, `workout_sets`, `body_metrics`, `coach_reports` (what the coach saw, what it said, which model and how many tokens). Each change is a numbered file in [`api/migrations/`](api/migrations/).
 
 Weights are stored in kilograms only (`weight_kg`), so every sum and comparison uses one unit; the web app converts for people who prefer pounds (`web/src/lib/units.ts`).
 
@@ -114,6 +126,7 @@ Indexes, and the query each one serves:
 - `workouts (user_id, started_at)`: a user's workout history, newest first.
 - `workout_sets (exercise_id, completed_at)`: one exercise's sets over time, for progress charts.
 - `workout_sets (workout_id)`: all sets of one workout.
+- `coach_reports (user_id, created_at)`: the coach's cache lookup, daily limit count and past reports.
 
 ## Folder layout
 
@@ -124,8 +137,9 @@ api/                  FastAPI service
   app/security.py     password hashing and session tokens
   app/progress.py     estimated 1RM, best set, volume and records (pure functions)
   app/metrics.py      7-day averages and trends for health data (pure functions)
+  app/coach/          the AI coach: rule engine, output schema, guardrails, model call, evals
   app/errors.py       one error format for every failure
-  app/routers/        the other endpoints, one file per area (users, exercises, templates, workouts, progress, metrics)
+  app/routers/        the other endpoints, one file per area (users, exercises, templates, workouts, progress, metrics, coach)
   app/config.py       reads settings from environment variables
   app/db.py           opens database connections
   app/migrate.py      applies the .sql files in migrations/
@@ -191,11 +205,13 @@ npm run build
 
 ## Database changes
 
-Add a new file in `api/migrations/` named with the next number, like `0005_add_coach_reports.sql`, containing plain SQL. It runs automatically when the API starts. To run it by hand: `cd api && python -m app.migrate`. Never edit a migration that has already run; add a new one.
+Add a new file in `api/migrations/` named with the next number, like `0006_add_something.sql`, containing plain SQL. It runs automatically when the API starts. To run it by hand: `cd api && python -m app.migrate`. Never edit a migration that has already run; add a new one.
 
 ## Settings
 
 All settings come from environment variables, listed with safe local values in [`.env.example`](.env.example). Real `.env` files are git-ignored, so secrets never get committed.
+
+The AI coach is optional. With `ANTHROPIC_API_KEY` empty it runs on rules only and costs nothing. A key costs money per report, so if you add one, set a low monthly spend limit in the Anthropic Console and store the key in Secret Manager (see [docs/DEPLOY.md](docs/DEPLOY.md)). `COACH_MODEL` picks the model (default `claude-opus-5-5`; `claude-haiku-5-5` is much cheaper) and `COACH_DAILY_LIMIT` the reports per user per day.
 
 ## Deploy
 
@@ -212,7 +228,7 @@ New to Google Cloud? [docs/GCP_NOTES.md](docs/GCP_NOTES.md) explains each GCP pi
 - [x] 2. Workout logging
 - [x] 3. History and progress charts
 - [x] 4. Health metrics
-- [ ] 5. AI coach with guardrails and tests
+- [x] 5. AI coach with guardrails and tests
 - [ ] 6. Installable app with offline logging
 - [ ] 7. Real users, monitoring and hardening
 

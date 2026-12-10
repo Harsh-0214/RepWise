@@ -2,3 +2,4 @@
 fastapi==0.167.0           # web framework (installs Pydantic, which FastAPI uses for validation)
 uvicorn[standard]==0.56.0  # the server that runs the FastAPI app
 psycopg[binary]==3.3.10    # PostgreSQL driver: sends our raw SQL to the database
+anthropic==2.20.0          # official Anthropic SDK, used only by the AI coach (app/coach/llm.py)
