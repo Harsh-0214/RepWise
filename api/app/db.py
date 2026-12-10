@@ -1,25 +1,23 @@
-"""Database engine, session factory and the base class for all models."""
+"""Database access. We write SQL by hand and run it through psycopg (no ORM)."""
 
 from collections.abc import Iterator
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+import psycopg
+from psycopg.rows import dict_row
 
 from app.config import get_settings
 
-# pool_pre_ping checks a connection is alive before using it (hosted Postgres drops idle ones).
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+def connect() -> psycopg.Connection:
+    """Open a connection. Rows come back as dicts, e.g. {"id": 1, "email": "..."}."""
+    return psycopg.connect(get_settings().database_url, row_factory=dict_row)
 
 
-class Base(DeclarativeBase):
-    """Every table model inherits from this, which is how Alembic finds them."""
+def get_db() -> Iterator[psycopg.Connection]:
+    """FastAPI dependency: one connection per request, committed on success, always closed.
 
-
-def get_db() -> Iterator[Session]:
-    """FastAPI dependency: one session per request, always closed afterwards."""
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+    Always pass values as query parameters (cur.execute("... WHERE id = %s", (user_id,)))
+    and never build SQL with f-strings, so user input can't inject SQL.
+    """
+    with connect() as conn:
+        yield conn

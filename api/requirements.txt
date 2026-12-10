@@ -1,7 +1,4 @@
 # Runtime dependencies for the API. Pinned so every machine and CI get the same versions.
-fastapi==0.167.0
-uvicorn[standard]==0.56.0
-pydantic==2.14.4
-sqlalchemy==2.1.10
-alembic==1.20.1
-psycopg[binary]==3.3.10
+fastapi==0.167.0           # web framework (installs Pydantic, which FastAPI uses for validation)
+uvicorn[standard]==0.56.0  # the server that runs the FastAPI app
+psycopg[binary]==3.3.10    # PostgreSQL driver: sends our raw SQL to the database
