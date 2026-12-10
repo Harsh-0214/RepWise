@@ -2,9 +2,10 @@
 
 from datetime import date, datetime
 from typing import Annotated
+from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 
 from app.auth import CurrentUser, Db
@@ -25,6 +26,7 @@ class WorkoutSet(BaseModel):
     rpe: float | None
     is_warmup: bool
     completed_at: datetime
+    client_id: UUID | None = None
 
 
 class Workout(BaseModel):
@@ -66,6 +68,11 @@ class LogSetRequest(BaseModel):
     reps: int = Field(ge=0, le=1000)
     rpe: float | None = Field(default=None, ge=1, le=10)
     is_warmup: bool = False
+    # Sent by the app so a retried request can't save the same set twice (offline logging).
+    client_id: UUID | None = None
+    # When the set was really done. A set queued offline is sent later, so the server's clock
+    # would be wrong. Future times are clamped to now.
+    completed_at: datetime | None = None
 
 
 class UpdateSetRequest(BaseModel):
@@ -77,7 +84,7 @@ class UpdateSetRequest(BaseModel):
 
 SET_SELECT = """
     SELECT s.id, s.exercise_id, e.name AS exercise_name, e.muscle_group, s.set_number,
-           s.weight_kg, s.reps, s.rpe, s.is_warmup, s.completed_at
+           s.weight_kg, s.reps, s.rpe, s.is_warmup, s.completed_at, s.client_id
     FROM workout_sets s JOIN exercises e ON e.id = s.exercise_id
 """
 
@@ -218,18 +225,23 @@ def delete_workout(workout_id: int, user: CurrentUser, db: Db) -> None:
 
 
 @router.post("/{workout_id}/sets", status_code=status.HTTP_201_CREATED)
-def log_set(workout_id: int, body: LogSetRequest, user: CurrentUser, db: Db) -> WorkoutSet:
+def log_set(
+    workout_id: int, body: LogSetRequest, response: Response, user: CurrentUser, db: Db
+) -> WorkoutSet:
+    """Log a set. Sending the same client_id again returns the set already saved (200)
+    instead of saving a copy, which is what makes offline retries safe."""
     load_workout(db, user.id, workout_id)  # 404 unless it's the user's
     check_exercises_visible(db, user.id, [body.exercise_id])
     # set_number counts sets of this exercise within this workout: 1, 2, 3...
     row = db.execute(
         """
-        INSERT INTO workout_sets
-            (workout_id, exercise_id, set_number, weight_kg, reps, rpe, is_warmup)
+        INSERT INTO workout_sets (workout_id, exercise_id, set_number, weight_kg, reps, rpe,
+                                  is_warmup, client_id, completed_at)
         VALUES (%s, %s,
                 (SELECT coalesce(max(set_number), 0) + 1 FROM workout_sets
                  WHERE workout_id = %s AND exercise_id = %s),
-                %s, %s, %s, %s)
+                %s, %s, %s, %s, %s, LEAST(coalesce(%s, now()), now()))
+        ON CONFLICT (workout_id, client_id) DO NOTHING
         RETURNING id
         """,
         (
@@ -241,8 +253,16 @@ def log_set(workout_id: int, body: LogSetRequest, user: CurrentUser, db: Db) -> 
             body.reps,
             body.rpe,
             body.is_warmup,
+            body.client_id,
+            body.completed_at,
         ),  # fmt: skip
     ).fetchone()
+    if row is None:  # this client_id was already saved: a retry
+        row = db.execute(
+            "SELECT id FROM workout_sets WHERE workout_id = %s AND client_id = %s",
+            (workout_id, body.client_id),
+        ).fetchone()
+        response.status_code = status.HTTP_200_OK
     return load_set(db, user.id, row["id"])
 
 

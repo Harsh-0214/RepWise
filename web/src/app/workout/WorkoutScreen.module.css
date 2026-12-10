@@ -108,3 +108,19 @@
   justify-content: space-between;
   align-items: center;
 }
+
+/* Offline outbox status under the workout title. */
+.syncing,
+.offline {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.syncing {
+  color: var(--muted);
+}
+
+.offline {
+  color: var(--danger);
+}

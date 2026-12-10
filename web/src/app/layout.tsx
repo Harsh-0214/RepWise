@@ -3,6 +3,7 @@ import { Archivo } from "next/font/google";
 import { Suspense } from "react";
 import { AuthProvider } from "@/components/AuthProvider";
 import { BottomNav } from "@/components/BottomNav";
+import { ServiceWorker } from "@/components/ServiceWorker";
 import "./globals.css";
 
 // Archivo is a variable font with a width axis: the same family gives us wide, heavy
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={null}>
             <BottomNav />
           </Suspense>
+          <ServiceWorker />
         </AuthProvider>
       </body>
     </html>

@@ -11,7 +11,7 @@ import { dateTime } from "@/lib/format";
 import type { NextWorkout, SavedCoachReport, Template, User } from "@/lib/types";
 import styles from "./coach.module.css";
 
-const DAYS_KEY = "repwise.coach.daysPerWeek";
+const DAYS_KEY = "repwise:coach-days-per-week";
 
 export function CoachView() {
   return <RequireAuth>{(user) => <Coach user={user} />}</RequireAuth>;

@@ -8,7 +8,7 @@ A gym and health tracker you can install on your phone: log workouts and health 
 
 **Live app:** https://repwise-rust.vercel.app · **API docs:** https://repwise-api-849004478098.us-central1.run.app/docs
 
-> **Status: Milestone 5 (AI coach).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), look back at past workouts, see your records and progress charts, log bodyweight, sleep, water and body measurements with 7-day trends, and get coach targets for your next workout plus a weekly report.
+> **Status: Milestone 6 (installable, works offline).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), look back at past workouts, see your records and progress charts, log bodyweight, sleep, water and body measurements with 7-day trends, get coach targets for your next workout plus a weekly report, and install it on your phone and keep logging sets with no signal.
 
 ![RepWise screens in dark mode](docs/design/after-dark.png)
 
@@ -23,6 +23,7 @@ A gym and health tracker you can install on your phone: log workouts and health 
 - **Progress:** working sets per week (bar chart), this week's sets per muscle group, and for each exercise its records (best estimated 1RM, heaviest set, most reps, best session volume) plus an estimated-1RM line chart. Charts are hand-drawn SVG, no chart library.
 - **Health:** a daily log of bodyweight, sleep, water and body measurements (waist, chest, hips, arm, thigh). Shows 7-day averages and the change from last week, a bodyweight chart with its 7-day average line, and a sleep chart. Pick any past day to fix or fill it in.
 - **Coach:** a target for every lift of your next workout (from a template or your last workout), and a weekly report on the last 4 weeks: consistency against your plan, stalled lifts, weekly sets per muscle, new records and next week's targets. The numbers always come from tested rules; when an Anthropic API key is set, Claude writes the report up in plain words within limits enforced in code. Without a key it works the same, rule-based and free.
+- **Install and offline:** add RepWise to your home screen (it opens full screen, with its own icon). In a gym with no signal the app still opens, and sets you log are saved on the phone and sent automatically when you're back online, with a small "Offline · 2 sets saved on this phone" note meanwhile.
 - **Profile:** name, kg or lb, main goal, time zone. Weights are stored in kg and shown in your unit.
 - **Your data:** download everything as a JSON file, or delete your account and all its data.
 
@@ -81,6 +82,8 @@ Logging out deletes the row, so the token stops working at once. A JWT can't be 
 5. Cost control: up to 5 new reports per user per day (`429` after that), a report is reused when the week and the data haven't changed, each call is capped at 4,000 tokens, and tokens used are stored with the report and logged (the key never is).
 6. Evals: 13 fixed example lifters (`evals.py`: beginner, stalled squat, skipping workouts, low leg volume, reported pain, pounds, bodyweight and more) run through the engine and the guardrails on every push, including a "wild model" that doubles every weight. With a key, `python -m app.coach.evals` runs the same cases against the real model.
 
+**Offline logging can never double-save a set.** The app gives every set a random id (a UUID) the moment you log it, stores it in IndexedDB (the browser's database), shows it at once, and then sends it. If the send fails because there's no connection or the server had a hiccup, it tries again later, waiting 2, 4, 8... up to 60 seconds (`web/src/lib/sync.ts`). If a reply gets lost and the same set is sent twice, the database's `UNIQUE (workout_id, client_id)` rule keeps one copy and the API answers with the set it already has (`200` instead of `201`). A set also carries the time you actually did it, so a set synced an hour later still lands in the right place. A hand-written service worker (`web/public/sw.js`, no PWA library) caches the app's pages and files so it opens offline; API data is never cached by it.
+
 **Errors always look the same:** `{"detail": "a readable message"}` with the right status code (401 not signed in, 403 not allowed, 404 not found, 409 already exists, 422 invalid input).
 
 ## API endpoints
@@ -103,7 +106,7 @@ Full interactive docs at `/docs` on the API. Everything except `/health` and `/a
 | `GET /workouts/active` | The workout in progress, or `null` |
 | `GET /workouts?from=&to=&limit=&offset=` | Finished workouts, newest first |
 | `GET/PATCH/DELETE /workouts/{id}` | Read, add notes or finish, delete |
-| `POST /workouts/{id}/sets` | Log a set |
+| `POST /workouts/{id}/sets` | Log a set (send a `client_id` and a retry won't save it twice) |
 | `PATCH/DELETE /sets/{id}` | Fix or remove a set |
 | `GET /progress/exercises` | Exercises you've logged, most recent first |
 | `GET /progress/exercise/{id}` | One exercise: best set and est. 1RM per session, plus records |
@@ -151,6 +154,7 @@ web/                  Next.js app
   src/lib/            API client, types and small helpers (with *.test.ts tests)
   src/app/globals.css design tokens (colors, type, spacing, motion) and shared classes
   public/icons/       app icons for phones (the manifest is src/app/manifest.ts)
+  public/sw.js        the service worker: lets the app open offline
 docs/                 project plan, deploy guide, GCP notes and the design system
 docker-compose.yml    runs Postgres and the API locally
 .github/workflows/    CI: lint, type check, tests
@@ -229,7 +233,7 @@ New to Google Cloud? [docs/GCP_NOTES.md](docs/GCP_NOTES.md) explains each GCP pi
 - [x] 3. History and progress charts
 - [x] 4. Health metrics
 - [x] 5. AI coach with guardrails and tests
-- [ ] 6. Installable app with offline logging
+- [x] 6. Installable app with offline logging
 - [ ] 7. Real users, monitoring and hardening
 
 Later: photo calorie tracking, wearables sync.

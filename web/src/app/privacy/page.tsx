@@ -14,13 +14,18 @@ export default function PrivacyPage() {
         <li>Your email, name, and a scrambled (hashed) version of your password.</li>
         <li>The workouts, sets and health numbers you log, like bodyweight and sleep.</li>
         <li>Coach reports created from your logs.</li>
+        <li>
+          On your phone: your name and profile, the workout in progress and any sets logged
+          without a signal, so the app works offline. Logging out clears them.
+        </li>
       </ul>
       <h2>What we do with it</h2>
       <ul>
         <li>Show it back to you. Nobody else can see your data.</li>
         <li>
-          When you ask for a coach report, a short summary of your recent training is sent to
-          Anthropic&apos;s AI service to write the report. Your email and name are not sent.
+          The coach&apos;s numbers are worked out on our server. If its AI write-up is switched
+          on, a short summary of those numbers is sent to Anthropic&apos;s AI service to word the
+          report. Your email, name and workout notes are never sent.
         </li>
         <li>We never sell your data or show ads.</li>
       </ul>

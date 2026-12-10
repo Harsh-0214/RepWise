@@ -4,19 +4,28 @@
 // exercise with its sets, the rest timer, and Finish.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ExerciseLogger, type NewSet } from "@/components/ExerciseLogger";
 import { ExercisePicker } from "@/components/ExercisePicker";
 import { RequireAuth } from "@/components/RequireAuth";
 import { RestTimer } from "@/components/RestTimer";
 import { PlusIcon } from "@/components/icons";
 import { api, send, ApiError } from "@/lib/api";
+import { addPending, pendingFor, removePending } from "@/lib/outbox";
+import { isRetryable, mergePending, pendingId, retryDelay, type PendingSet } from "@/lib/sync";
 import { formatDuration } from "@/lib/timer";
 import type { Template, User, Workout, WorkoutSet } from "@/lib/types";
 import { groupIntoBlocks } from "@/lib/workout";
 import styles from "./WorkoutScreen.module.css";
 
 const REST_SECONDS = 90;
+// The workout in progress as last seen from the server, so the screen opens offline.
+const ACTIVE_KEY = "repwise:active-workout";
+
+function rememberActive(workout: Workout | null) {
+  if (workout) localStorage.setItem(ACTIVE_KEY, JSON.stringify(workout));
+  else localStorage.removeItem(ACTIVE_KEY);
+}
 
 export function WorkoutScreen() {
   return <RequireAuth>{(user) => <ActiveOrStart user={user} />}</RequireAuth>;
@@ -29,8 +38,18 @@ function ActiveOrStart({ user }: { user: User }) {
 
   useEffect(() => {
     api<Workout | null>("/workouts/active")
-      .then(setWorkout)
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load"));
+      .then((active) => {
+        rememberActive(active);
+        setWorkout(active);
+      })
+      .catch((err) => {
+        const cached = localStorage.getItem(ACTIVE_KEY);
+        if (err instanceof ApiError && err.status === 0 && cached) {
+          setWorkout(JSON.parse(cached) as Workout); // offline: keep logging into it
+        } else {
+          setError(err instanceof ApiError ? err.message : "Could not load");
+        }
+      });
   }, []);
 
   if (error) return <p className="error">{error}</p>;
@@ -137,48 +156,133 @@ function ActiveWorkout({ user, workout, setWorkout }: ActiveProps) {
     persist({ restEndsAt: endsAt });
   }
 
+  // --- Offline-safe logging ---
+  // Every set goes into the outbox (IndexedDB) first and shows on screen at once. flush()
+  // then sends the outbox to the API. With no signal the sets wait on the phone and are sent
+  // when the connection is back. Each set carries a client_id, so a set that is sent twice
+  // (say the reply got lost) is still saved only once.
+  const [pending, setPending] = useState<PendingSet[]>([]);
+  const [online, setOnline] = useState(true);
+  const flushing = useRef(false);
+  const attempt = useRef(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latest = useRef(workout); // the newest workout, for flush() which runs over time
+  useEffect(() => {
+    latest.current = workout;
+  }, [workout]);
+
+  const flush = useCallback(async () => {
+    if (flushing.current) return;
+    flushing.current = true;
+    clearTimeout(retryTimer.current);
+    try {
+      for (const item of await pendingFor(workout.id)) {
+        try {
+          const saved = await send<WorkoutSet>("POST", `/workouts/${workout.id}/sets`, {
+            exercise_id: item.exercise_id,
+            weight_kg: item.weight_kg,
+            reps: item.reps,
+            rpe: item.rpe,
+            is_warmup: item.is_warmup,
+            client_id: item.client_id,
+            completed_at: item.completed_at,
+          });
+          await removePending(item.client_id);
+          const current = latest.current;
+          if (!current.sets.some((s) => s.id === saved.id)) {
+            const next = { ...current, sets: [...current.sets, saved] };
+            setWorkout(next);
+            rememberActive(next);
+          }
+          setPending((list) => list.filter((p) => p.client_id !== item.client_id));
+          attempt.current = 0;
+        } catch (err) {
+          const status = err instanceof ApiError ? err.status : 0;
+          if (isRetryable(status)) {
+            // Try again later, waiting longer each time.
+            retryTimer.current = setTimeout(flush, retryDelay(attempt.current++));
+            return;
+          }
+          // The server refused this set for good (for example the workout was deleted).
+          await removePending(item.client_id);
+          setPending((list) => list.filter((p) => p.client_id !== item.client_id));
+          setError(err instanceof ApiError ? err.message : "Could not save a set");
+        }
+      }
+    } finally {
+      flushing.current = false;
+    }
+  }, [workout.id, setWorkout]);
+
+  useEffect(() => {
+    pendingFor(workout.id).then((saved) => {
+      setPending(saved);
+      if (saved.length) flush();
+    });
+    const update = () => {
+      setOnline(navigator.onLine);
+      if (navigator.onLine) flush();
+    };
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+      clearTimeout(retryTimer.current);
+    };
+  }, [workout.id, flush]);
+
   async function logSet(newSet: NewSet) {
-    // Optimistic update: show the set at once with a temporary negative id, then swap in the
-    // saved one when the server answers. If saving fails, take it back out and say so.
-    const tempId = -Date.now();
-    const block = workout.sets.filter((s) => s.exercise_id === newSet.exercise_id);
     const exerciseName =
-      block[0]?.exercise_name ??
+      workout.sets.find((s) => s.exercise_id === newSet.exercise_id)?.exercise_name ??
       workout.planned.find((p) => p.exercise_id === newSet.exercise_id)?.name ??
       added.find((a) => a.id === newSet.exercise_id)?.name ??
       "";
-    const optimistic: WorkoutSet = {
+    const item: PendingSet = {
       ...newSet,
-      id: tempId,
+      client_id: crypto.randomUUID(),
+      workout_id: workout.id,
       exercise_name: exerciseName,
-      muscle_group: "chest",
-      set_number: block.length + 1,
       completed_at: new Date().toISOString(),
     };
-    let current: Workout = { ...workout, sets: [...workout.sets, optimistic] };
-    setWorkout(current);
     changeRest(Date.now() + REST_SECONDS * 1000);
     try {
-      const saved = await send<WorkoutSet>("POST", `/workouts/${workout.id}/sets`, newSet);
-      current = { ...current, sets: current.sets.map((s) => (s.id === tempId ? saved : s)) };
-      setWorkout(current);
-      setError(null);
-    } catch (err) {
-      setWorkout({ ...current, sets: current.sets.filter((s) => s.id !== tempId) });
-      setError(err instanceof ApiError ? err.message : "Could not save the set");
+      await addPending(item);
+    } catch {
+      setError("This browser can't store sets offline; they'll only save with a connection.");
     }
+    setPending((list) => [...list, item]);
+    setError(null);
+    flush();
   }
 
   async function deleteSet(setId: number) {
+    const queued = pending.find((p) => pendingId(p.client_id) === setId);
+    if (queued) {
+      // Not on the server yet: just take it out of the outbox.
+      await removePending(queued.client_id);
+      setPending((list) => list.filter((p) => p !== queued));
+      return;
+    }
     try {
       await send("DELETE", `/sets/${setId}`);
-      setWorkout({ ...workout, sets: workout.sets.filter((s) => s.id !== setId) });
+      const next = { ...workout, sets: workout.sets.filter((s) => s.id !== setId) };
+      setWorkout(next);
+      rememberActive(next);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not delete");
     }
   }
 
   async function finish() {
+    if (pending.length > 0) {
+      setError(
+        `${pending.length} set${pending.length === 1 ? " is" : "s are"} still waiting to sync. ` +
+          "Finish once you're back online.",
+      );
+      return;
+    }
     const hasSets = workout.sets.length > 0;
     const question = hasSets ? "Finish and save this workout?" : "No sets logged. Discard this workout?";
     if (!window.confirm(question)) return;
@@ -189,6 +293,7 @@ function ActiveWorkout({ user, workout, setWorkout }: ActiveProps) {
         await send("DELETE", `/workouts/${workout.id}`);
       }
       localStorage.removeItem(storageKey);
+      rememberActive(null);
       setWorkout(null);
       router.push(hasSets ? `/history/${workout.id}` : "/");
     } catch (err) {
@@ -196,7 +301,7 @@ function ActiveWorkout({ user, workout, setWorkout }: ActiveProps) {
     }
   }
 
-  const blocks = groupIntoBlocks(workout, added);
+  const blocks = groupIntoBlocks({ ...workout, sets: mergePending(workout.sets, pending) }, added);
   return (
     <>
       <header className={styles.header}>
@@ -206,6 +311,13 @@ function ActiveWorkout({ user, workout, setWorkout }: ActiveProps) {
             {formatDuration(workout.started_at, now)}
           </p>
           <h1>{workout.template_name ?? "Workout"}</h1>
+          {pending.length > 0 && (
+            <p className={online ? styles.syncing : styles.offline} role="status">
+              {online
+                ? `Syncing ${pending.length} set${pending.length === 1 ? "" : "s"}…`
+                : `Offline · ${pending.length} set${pending.length === 1 ? "" : "s"} saved on this phone`}
+            </p>
+          )}
         </div>
         <button className="btn btn-primary" onClick={finish}>
           Finish

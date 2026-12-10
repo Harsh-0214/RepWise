@@ -167,3 +167,51 @@ def test_export_includes_workouts(make_client: MakeClient) -> None:
     export = client.get("/me/export").json()
 
     assert export["workouts"][0]["sets"][0]["exercise"] == "Back Squat"
+
+
+# --- offline logging: idempotent set writes ---
+
+CLIENT_ID = "6f1c1f0e-7a0b-4a3e-9d5e-2b7c1a9e0f11"
+
+
+def test_same_client_id_saves_the_set_only_once(make_client) -> None:
+    client = make_client("a@x.com")
+    workout = client.post("/workouts", json={}).json()
+    body = {"exercise_id": exercise_id(client, "Back Squat"), "weight_kg": 100, "reps": 5,
+            "client_id": CLIENT_ID}  # fmt: skip
+    first = client.post(f"/workouts/{workout['id']}/sets", json=body)
+    retry = client.post(f"/workouts/{workout['id']}/sets", json=body)
+    assert first.status_code == 201 and retry.status_code == 200
+    assert retry.json()["id"] == first.json()["id"]
+    assert first.json()["client_id"] == CLIENT_ID
+    sets = client.get(f"/workouts/{workout['id']}").json()["sets"]
+    assert len(sets) == 1
+
+
+def test_queued_set_keeps_its_real_time_but_never_a_future_one(make_client) -> None:
+    client = make_client("a@x.com")
+    workout = client.post("/workouts", json={}).json()
+    squat = exercise_id(client, "Back Squat")
+    earlier = client.post(f"/workouts/{workout['id']}/sets", json={
+        "exercise_id": squat, "weight_kg": 100, "reps": 5,
+        "completed_at": "2020-01-01T10:00:00Z",
+    }).json()  # fmt: skip
+    assert earlier["completed_at"].startswith("2020-01-01T10:00:00")
+    future = client.post(f"/workouts/{workout['id']}/sets", json={
+        "exercise_id": squat, "weight_kg": 100, "reps": 5,
+        "completed_at": "2999-01-01T10:00:00Z",
+    }).json()  # fmt: skip
+    assert not future["completed_at"].startswith("2999")
+
+
+def test_client_ids_are_per_workout_and_per_user(make_client) -> None:
+    alice, bob = make_client("a@x.com"), make_client("b@x.com")
+    squat = exercise_id(alice, "Back Squat")
+    body = {"exercise_id": squat, "weight_kg": 60, "reps": 5, "client_id": CLIENT_ID}
+    a = alice.post("/workouts", json={}).json()
+    b = bob.post("/workouts", json={}).json()
+    assert alice.post(f"/workouts/{a['id']}/sets", json=body).status_code == 201
+    # Bob reusing the same id saves his own set, and can't reach Alice's workout at all.
+    assert bob.post(f"/workouts/{b['id']}/sets", json=body).status_code == 201
+    assert bob.post(f"/workouts/{a['id']}/sets", json=body).status_code == 404
+    assert len(alice.get(f"/workouts/{a['id']}").json()["sets"]) == 1
