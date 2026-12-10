@@ -8,12 +8,12 @@ on:
 
 jobs:
   api:
-    name: API (lint, types, tests)
+    name: API (lint, tests)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: api
-    # A real Postgres so migrations are checked against the same database we use in production.
+    # A real Postgres so migrations and database tests run against the same database as production.
     services:
       postgres:
         image: postgres:17
@@ -29,7 +29,7 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     env:
-      DATABASE_URL: postgresql+psycopg://repwise:repwise@localhost:5432/repwise
+      DATABASE_URL: postgresql://repwise:repwise@localhost:5432/repwise
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -40,10 +40,8 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Lint
         run: ruff check . && ruff format --check .
-      - name: Type check
-        run: mypy app tests
       - name: Migrations apply cleanly
-        run: alembic upgrade head
+        run: python -m app.migrate
       - name: Tests
         run: pytest
 

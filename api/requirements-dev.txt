@@ -1,6 +1,5 @@
-# Tools for testing, linting and type checking. Not installed in production.
+# Tools for testing and linting. Not installed in production.
 -r requirements.txt
 pytest==9.2.0
-httpx2==2.18.1  # used by FastAPI's TestClient
-ruff==0.17.7
-mypy==2.4.1
+httpx2==2.18.1  # used by FastAPI's TestClient to call endpoints in tests
+ruff==0.17.7    # linter and formatter

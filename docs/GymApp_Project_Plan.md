@@ -30,18 +30,18 @@ Rule for the whole build: you must be able to explain every file. Use Claude Cod
 
 | Layer | Choice | Why |
 |---|---|---|
-| Frontend | Next.js (App Router) + TypeScript + Tailwind | Matches your Strive and UEI work, deploys on Vercel |
-| Charts | Recharts | Same as StockIQ, quick to build |
+| Frontend | Next.js (App Router) + TypeScript + plain CSS (CSS Modules) | Matches your Strive and UEI work; TypeScript is the one addition to the resume |
+| Charts | Hand-built SVG chart components in React | No chart library needed for line and bar charts, and it's a good thing to explain |
 | Backend API | FastAPI (Python) + Pydantic | Your strongest backend stack, typed request and response models |
-| Database | PostgreSQL (Neon free tier) | Real relational data, you already know it |
-| ORM and migrations | SQLAlchemy 2 + Alembic | Shows you do schema migrations properly |
-| Auth | Email and password, bcrypt or argon2, short-lived access token + refresh token in an httpOnly cookie | You can explain the security choices in an interview |
+| Database | PostgreSQL in Docker on a free GCP e2-micro VM | Real relational data, you already know it, $0 |
+| SQL and migrations | Hand-written SQL via psycopg, numbered `.sql` migration files with a small runner | Shows you know SQL and how migrations work, not just an ORM |
+| Auth | Email and password, passwords hashed with Python's built-in `hashlib.scrypt`, short-lived access token + refresh token in an httpOnly cookie | You can explain the security choices in an interview |
 | AI | Anthropic API with structured (JSON) output validated by Pydantic | Matches your resume skills |
-| Tests | pytest (API), Vitest (UI logic), Playwright (one end-to-end flow) | Most student projects have none, so this stands out |
+| Tests | PyTest (API), Node.js built-in test runner `node:test` (UI logic) | Most student projects have none, so this stands out |
 | CI | GitHub Actions: lint, type-check, tests on every pull request | Same tool as MoneyPrinter |
 | Local dev | Docker Compose (api + postgres) | Reproducible setup, one command |
-| Hosting | Frontend on Vercel, API on Render, Fly.io or Google Cloud Run, DB on Neon | All have free or cheap tiers |
-| Monitoring | Sentry (errors) + simple privacy-friendly analytics (PostHog or Plausible) | Gives you real usage numbers for the resume |
+| Hosting | Web on Vercel (Hobby); API on GCP Cloud Run; Postgres on a GCP Compute Engine e2-micro VM | $0 a month on free tiers; GCP and Docker are on your resume |
+| Monitoring | GCP Cloud Logging for errors, Grafana dashboard over usage queries in Postgres | Grafana is on your resume and gives you real usage numbers |
 
 Keep the API separate from Next.js (do not put the business logic in Next.js route handlers). A separate backend is what makes this look like a real backend project.
 
@@ -50,7 +50,7 @@ Keep the API separate from Next.js (do not put the business logic in Next.js rou
 ```
 Phone / browser (PWA)
    Next.js app  ──HTTPS──>  FastAPI service  ──>  PostgreSQL
-   (Vercel)                 (Cloud Run / Render)     (Neon)
+   (Vercel)                 (GCP Cloud Run)          (Docker on GCP VM)
                                    │
                                    └──>  Anthropic API (coach only)
 ```
@@ -113,7 +113,7 @@ Use proper status codes, pagination on list endpoints, and a consistent error fo
 
 ## 8. PWA and offline behavior
 
-- Web app manifest, icons and a service worker (use `next-pwa` or Serwist) so it installs to the home screen.
+- Web app manifest, icons and a hand-written service worker (no PWA library) so it installs to the home screen.
 - Logging must survive a bad gym connection: queue set writes locally (IndexedDB) and sync when online. Show a small "syncing" indicator. Keep it simple: queue and retry, with idempotency keys on the API so a retry never double-saves a set.
 - Mobile-first layout, large tap targets, number inputs with the numeric keypad, rest timer that keeps running with the screen locked as best the browser allows.
 
@@ -123,7 +123,7 @@ Assume part-time work. Each milestone ends with something deployed, not just cod
 
 | # | Milestone | Done when |
 |---|---|---|
-| 0 | Setup | Repo, monorepo folders (`web/`, `api/`), Docker Compose, CI running, "hello" deployed to Vercel and the API host, `CLAUDE.md` in the repo |
+| 0 | Setup | Repo, monorepo folders (`web/`, `api/`), Docker Compose, CI running, "hello" deployed (web on Vercel, API on Cloud Run), `CLAUDE.md` in the repo |
 | 1 | Auth and exercise library | Register, log in, seeded exercises, protected routes, tests for auth and user isolation |
 | 2 | Workout logging (core) | Start a workout, add exercises, log sets fast, rest timer, finish and save |
 | 3 | History and progress | Workout history, per-exercise PRs and est. 1RM, volume chart |
@@ -144,19 +144,19 @@ Plan for about 6 to 8 weeks part-time. Get to milestone 2 as early as possible a
 
 ## 11. Security and privacy checklist
 
-- Hash passwords (bcrypt or argon2), never log them or tokens.
+- Hash passwords (`hashlib.scrypt`), never log them or tokens.
 - Every query scoped by `user_id`. Write a test that user A cannot read or edit user B's data.
 - httpOnly, secure, same-site cookies for the refresh token. CORS restricted to your frontend origin.
 - Input validation with Pydantic, rate limiting on login and coach endpoints.
 - Secrets in environment variables, not in the repo. Add a `.env.example`.
 - Health data is sensitive. Add a short privacy page, an "export my data" and a "delete my account" action.
-- Backups: turn on Neon's point-in-time restore and note it in the README.
+- Backups: a scheduled `pg_dump` from the database VM to Cloud Storage, and note it in the README.
 
 ## 12. Testing and quality
 
 - API: pytest with a test database. Cover auth, user isolation, set logging, PR calculation, progression engine, coach validation.
-- UI: Vitest for logic (formatting, unit conversion, offline queue). One Playwright test for "register, log a workout, see it in history".
-- CI blocks merges when tests, lint (ruff, eslint) or type checks (mypy or pyright, tsc) fail.
+- UI: `node:test` for logic (formatting, unit conversion, offline queue). An end-to-end browser test needs a tool not on the resume (e.g. Playwright), so decide on it at Milestone 7.
+- CI blocks merges when tests, lint (ruff, eslint) or type checks (tsc) fail.
 - Target roughly 70 percent coverage on the API and say the real number in the README.
 
 ## 13. README checklist (recruiters read this first)
@@ -176,9 +176,9 @@ Format: accomplished X, measured by Y, by doing Z.
 - Shipped a workout and health tracking web app used by **[N]** people, logging **[N]** sets over **[N]** weeks, by building a Next.js PWA with a FastAPI and PostgreSQL backend deployed on [host].
 - Kept coach suggestions safe and consistent across **[N]** test histories by computing progression in tested Python code and using the Anthropic API only for validated, structured explanations.
 - Prevented lost sets on poor gym connections by queueing writes offline and syncing them with idempotency keys.
-- Held **[N]%** test coverage and blocked broken merges by adding pytest, Vitest and Playwright suites to a GitHub Actions pipeline.
+- Held **[N]%** test coverage and blocked broken merges by adding PyTest and Node.js test suites to a GitHub Actions pipeline.
 
-Project line for the heading: **Repwise (Gym and Health Tracker)** | Next.js, TypeScript, FastAPI, PostgreSQL, Docker, GitHub Actions, Anthropic API, with the GitHub link.
+Project line for the heading: **Repwise (Gym and Health Tracker)** | Next.js, TypeScript, FastAPI, PostgreSQL, Docker, GCP, GitHub Actions, Anthropic API, with the GitHub link.
 
 ## 15. Interview talking points to prepare
 
@@ -211,4 +211,4 @@ Do this after version 1 is live and has users. Plan in short:
 
 Paste this after creating the empty GitHub repo and opening it in Claude Code:
 
-> I'm building Repwise, a gym and health tracker, as a portfolio project to get a software engineering job. Read `GymApp_Project_Plan.md` and `CLAUDE.md` in this repo first. We are working on **Milestone 0: setup**. Create a monorepo with `web/` (Next.js, TypeScript, Tailwind) and `api/` (FastAPI, SQLAlchemy, Alembic, pytest), a `docker-compose.yml` with the API and Postgres, a GitHub Actions workflow that runs lint, type checks and tests, a `.env.example`, and a README skeleton. Work in small steps, explain each file you create in a sentence or two, and wait for my go-ahead before moving to the next milestone.
+> I'm building Repwise, a gym and health tracker, as a portfolio project to get a software engineering job. Read `GymApp_Project_Plan.md` and `CLAUDE.md` in this repo first. We are working on **Milestone 0: setup**. Create a monorepo with `web/` (Next.js, TypeScript, plain CSS) and `api/` (FastAPI, raw SQL migrations, pytest), a `docker-compose.yml` with the API and Postgres, a GitHub Actions workflow that runs lint, type checks and tests, a `.env.example`, and a README skeleton. Work in small steps, explain each file you create in a sentence or two, and wait for my go-ahead before moving to the next milestone.

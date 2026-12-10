@@ -2,10 +2,17 @@
 
 // Calls the API's /health endpoint from the browser to prove the frontend can reach the backend.
 import { useEffect, useState } from "react";
+import styles from "./ApiStatus.module.css";
 
 type Status = "checking" | "ok" | "down";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+const LABELS: Record<Status, string> = {
+  checking: "Checking API…",
+  ok: "API is up",
+  down: "API is unreachable",
+};
 
 export function ApiStatus() {
   const [status, setStatus] = useState<Status>("checking");
@@ -16,22 +23,10 @@ export function ApiStatus() {
       .catch(() => setStatus("down"));
   }, []);
 
-  const label = {
-    checking: "Checking API…",
-    ok: "API is up",
-    down: "API is unreachable",
-  }[status];
-
-  const color = {
-    checking: "bg-gray-400",
-    ok: "bg-green-500",
-    down: "bg-red-500",
-  }[status];
-
   return (
-    <p className="flex items-center gap-2 text-sm" role="status">
-      <span className={`inline-block h-2.5 w-2.5 rounded-full ${color}`} aria-hidden />
-      {label}
+    <p className={styles.status} role="status">
+      <span className={`${styles.dot} ${styles[status]}`} aria-hidden />
+      {LABELS[status]}
     </p>
   );
 }

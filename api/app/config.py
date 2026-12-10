@@ -14,7 +14,7 @@ def get_settings() -> Settings:
     return Settings(
         database_url=os.getenv(
             "DATABASE_URL",
-            "postgresql+psycopg://repwise:repwise@localhost:5432/repwise",
+            "postgresql://repwise:repwise@localhost:5432/repwise",
         ),
         # Comma-separated list of frontend URLs allowed to call the API from a browser.
         cors_origins=[

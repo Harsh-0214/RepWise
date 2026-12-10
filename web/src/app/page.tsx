@@ -1,10 +1,11 @@
 import { ApiStatus } from "@/components/ApiStatus";
+import styles from "./page.module.css";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 p-6">
-      <h1 className="text-4xl font-bold tracking-tight">Repwise</h1>
-      <p className="text-lg text-gray-600 dark:text-gray-400">
+    <main className={styles.main}>
+      <h1 className={styles.title}>Repwise</h1>
+      <p className={styles.tagline}>
         Log your lifts and health, and get a weekly coach report. Coming soon.
       </p>
       <ApiStatus />
