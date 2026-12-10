@@ -3,6 +3,7 @@ from app.progress import (
     best_set,
     estimate_1rm,
     personal_records,
+    record_breaks,
     volume_kg,
     working_sets,
 )
@@ -52,3 +53,25 @@ def test_personal_records_with_no_data() -> None:
 
     assert records.heaviest_weight_kg is None
     assert records.best_estimated_1rm_kg is None
+
+
+def test_record_breaks_skips_the_first_session_and_ties() -> None:
+    sessions = [
+        [SetRecord(100, 5)],  # starting point, not a record
+        [SetRecord(100, 5)],  # a tie is not a record
+        [SetRecord(60, 10, is_warmup=True)],  # warm-ups only: skipped
+        [SetRecord(105, 5)],  # 122.5 beats 116.7
+        [SetRecord(95, 5)],
+        [SetRecord(110, 4)],  # 124.7 beats 122.5
+    ]
+    breaks = record_breaks(sessions)
+    assert [(b.session_index, b.estimated_1rm_kg, b.previous_best_kg) for b in breaks] == [
+        (3, 122.5, 116.7),
+        (5, 124.7, 122.5),
+    ]
+    assert breaks[0].best == SetRecord(105, 5)
+
+
+def test_record_breaks_with_no_data() -> None:
+    assert record_breaks([]) == []
+    assert record_breaks([[SetRecord(100, 5)]]) == []

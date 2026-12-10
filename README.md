@@ -10,10 +10,15 @@ A gym and health tracker you can install on your phone: log workouts and health 
 
 > **Status: Milestone 6 (installable, works offline).** You can sign up, build workout templates, run a workout in the gym (log sets fast, rest timer), look back at past workouts, see your records and progress charts, log bodyweight, sleep, water and body measurements with 7-day trends, get coach targets for your next workout plus a weekly report, and install it on your phone and keep logging sets with no signal.
 
-![RepWise screens in dark mode](docs/design/after-dark.png)
+![The RepWise landing page on a laptop](docs/design/landing.png)
+
+![The signed-in home dashboard on a laptop](docs/design/dashboard-desktop.png)
 
 ## Features so far
 
+- **Landing page:** visitors see what the app does before signing up: a hero with real app screenshots, the features, how it works, the privacy promise and a footer.
+- **Home dashboard:** what to train today (your next template in rotation, or the workout in progress, started in one tap), your weekly streak with a 14-week activity grid, this week's workouts, sets and volume against last week, your latest personal records and your last workout.
+- **Phone and laptop layouts:** a bottom tab bar on phones and a sidebar on laptops, with pages that spread into two columns on wide screens.
 - **Accounts:** sign up and log in with email and password. You stay signed in for 30 days on that device.
 - **Exercise library:** 134 common lifts, searchable by name and filterable by muscle group. Add custom exercises that only you can see.
 - **Workout templates:** save a routine like "Push day" with target sets and a rep range for each exercise.
@@ -55,7 +60,7 @@ The browser only ever talks to the web app's own address. Requests to `/api/...`
 
 ## Look and feel
 
-Dark-first design with a "volt" yellow-green brand color, one variable font (Archivo), 48 px minimum tap targets and big steppers for logging between sets, and short, purposeful animations that switch off when your phone asks for reduced motion. Light mode follows your phone's setting. The logo, app icons and share images are original and hand-drawn in SVG. Details: [docs/DESIGN.md](docs/DESIGN.md).
+Dark-first design with a "volt" yellow-green brand color and a warm "ember" orange saved for streaks and records, one variable font (Archivo), a faint film-grain texture and barbell "knurling" crosshatch on bold surfaces, hand-drawn SVG gym illustrations (a plate, a barbell, a trophy) in empty states, 48 px minimum tap targets and big steppers for logging between sets, and short, purposeful animations that switch off when your phone asks for reduced motion. Light mode follows your phone's setting. The logo, app icons and share images are original and hand-drawn in SVG. Details: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Design decisions
 
@@ -111,6 +116,7 @@ Full interactive docs at `/docs` on the API. Everything except `/health` and `/a
 | `GET /progress/exercises` | Exercises you've logged, most recent first |
 | `GET /progress/exercise/{id}` | One exercise: best set and est. 1RM per session, plus records |
 | `GET /progress/volume?weeks=` | Working sets and kg per muscle group per week |
+| `GET /progress/records?limit=` | Your latest personal records (a new best estimated 1RM), newest first |
 | `PUT /metrics/{date}` | Save a day's health log (creates or replaces that day) |
 | `GET /metrics?from=&to=` | Logged days with the 7-day bodyweight average (default: last 30 days) |
 | `GET /metrics/summary` | This week's averages and the change from last week |
@@ -154,6 +160,7 @@ web/                  Next.js app
   src/lib/            API client, types and small helpers (with *.test.ts tests)
   src/app/globals.css design tokens (colors, type, spacing, motion) and shared classes
   public/icons/       app icons for phones (the manifest is src/app/manifest.ts)
+  public/landing/     app screenshots shown in the landing page's phone mockups
   public/sw.js        the service worker: lets the app open offline
 docs/                 project plan, deploy guide, GCP notes and the design system
 docker-compose.yml    runs Postgres and the API locally

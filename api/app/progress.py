@@ -61,3 +61,32 @@ def personal_records(sessions: list[list[SetRecord]]) -> PersonalRecords:
         most_reps=max(s.reps for s in all_sets),
         best_session_volume_kg=max(volume_kg(session) for session in sessions),
     )
+
+
+@dataclass(frozen=True)
+class RecordBreak:
+    """A session whose best estimated 1RM beat every earlier session of the same exercise."""
+
+    session_index: int
+    best: SetRecord
+    estimated_1rm_kg: float
+    previous_best_kg: float
+
+
+def record_breaks(sessions: list[list[SetRecord]]) -> list[RecordBreak]:
+    """Walk sessions oldest first and return each one that set a new estimated-1RM record.
+
+    The first session is only a starting point, not a record, so a brand-new lift doesn't
+    flood the "recent records" list. Sessions with only warm-ups are skipped.
+    """
+    breaks: list[RecordBreak] = []
+    best_so_far: float | None = None
+    for i, sets in enumerate(sessions):
+        top = best_set(sets)
+        if top is None:
+            continue
+        e1rm = estimate_1rm(top.weight_kg, top.reps)
+        if best_so_far is not None and e1rm > best_so_far:
+            breaks.append(RecordBreak(i, top, e1rm, best_so_far))
+        best_so_far = e1rm if best_so_far is None else max(best_so_far, e1rm)
+    return breaks

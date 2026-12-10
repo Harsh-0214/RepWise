@@ -33,7 +33,7 @@ export function WorkoutHistory() {
     <RequireAuth>
       {(user) => (
         <>
-          <Link href="/progress" className={`card ${styles.progressLink}`}>
+          <Link href="/progress" className={`card span-all ${styles.progressLink}`}>
             <ChartIcon />
             <span>
               <strong>Progress and records</strong>
@@ -44,7 +44,7 @@ export function WorkoutHistory() {
           {workouts === null ? (
             <div className="skeleton" />
           ) : workouts.length === 0 ? (
-            <div className={`card ${styles.empty}`}>
+            <div className={`card span-all ${styles.empty}`}>
               <DumbbellIcon size={28} />
               <p>No finished workouts yet. Your sessions will show up here.</p>
               <Link href="/workout" className="btn btn-primary">
@@ -52,7 +52,7 @@ export function WorkoutHistory() {
               </Link>
             </div>
           ) : (
-            <ul className={styles.list}>
+            <ul className={`span-all ${styles.list}`}>
               {workouts.map((w) => (
                 <li key={w.id}>
                   <Link href={`/history/${w.id}`} className={`card ${styles.item}`}>
@@ -74,7 +74,7 @@ export function WorkoutHistory() {
             </ul>
           )}
           {hasMore && (
-            <button className="btn" onClick={() => load(workouts?.length ?? 0)}>
+            <button className="btn span-all" onClick={() => load(workouts?.length ?? 0)}>
               Load more
             </button>
           )}

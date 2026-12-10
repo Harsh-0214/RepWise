@@ -32,7 +32,8 @@ Next.js picks these files up by name and adds the right `<link>` and `<meta>` ta
 ## Tokens (CSS variables in `globals.css`)
 
 - **Color:** `--bg`, `--surface`, `--surface-2`, `--border`, `--text`, `--muted`, `--accent`,
-  `--accent-ink`, `--on-accent`, `--danger`. Dark is the default; a `prefers-color-scheme: light`
+  `--accent-ink`, `--on-accent`, `--danger`, and `--ember`, a warm orange used only for streaks
+  and personal records so they feel earned. Dark is the default; a `prefers-color-scheme: light`
   block swaps the values, so components never mention a theme.
 - **Type:** one variable font, Archivo, loaded with `next/font` (self-hosted at build time).
   Its width axis gives wide, heavy headings (`font-stretch: 125%`) and normal body text.
@@ -44,8 +45,38 @@ Next.js picks these files up by name and adds the right `<link>` and `<meta>` ta
   new sets pop in, buttons press in slightly. Everything turns off for people who set
   "reduce motion" on their phone.
 
+- **Texture:** `--grain` (an SVG noise filter laid over the whole page at 5% opacity, so flat
+  color feels tactile) and `--knurl` (a fine crosshatch like the grip on a barbell, used on the
+  volt hero cards, the landing ticker and the final call to action).
+
+## Layout
+
+- **Phones:** one column, bottom tab bar.
+- **Laptops (1024 px and up):** a fixed sidebar on the left (`Sidebar.tsx`) with the Start
+  workout button, grouped links (Train, Track) and the profile at the bottom. Pages widen to
+  76rem. Pages marked `page-wide` (Progress, Health, History, Coach) become a two-column board;
+  anything marked `span-all` stretches across. Focus screens (`page-narrow`: workout logging,
+  settings, templates) stay at a readable 46rem.
+- **Home dashboard:** a bento grid of cards: the volt "Up next" card (two columns), the streak
+  and activity grid, this week's numbers against last week, recent records and the last workout.
+- **Landing page:** full width, its own sticky top bar, a hero with two tilted phone mockups
+  (real screenshots in `web/public/landing/`) and floating labels, a scrolling ticker of lift
+  names, a feature bento with small live mock-ups drawn in CSS and SVG, three numbered steps, a
+  privacy band, a final call to action and a footer.
+
+## Illustrations
+
+`web/src/components/Illustrations.tsx` holds a weight plate, a loaded barbell and a trophy, drawn
+in the same stroke style as the logo and colored with `currentColor`. They appear in the hero
+cards and in empty states ("No records yet", "Nothing logged yet") so a new account isn't a wall
+of blank boxes.
+
 ## Patterns
 
+- **Staggered entry:** cards in a `.rise` container fade up one after another (60 ms apart).
+- **Micro-interactions:** cards lift 2 px under a mouse, arrows slide on hover, the streak flame
+  flickers, the plate on the hero card turns slowly, and the active sidebar link grows a volt
+  marker.
 - **Bottom tab bar** with icons, frosted glass background, and a volt pill behind the active tab.
 - **Eyebrow + big heading** at the top of every page (small uppercase label in volt, then the title).
 - **One volt action per screen** (Start a workout, Log set, Finish), everything else is neutral.

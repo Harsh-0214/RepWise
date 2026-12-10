@@ -13,7 +13,7 @@ async function DetailForId({ params }: { params: PageProps<"/history/[id]">["par
 
 export default function WorkoutDetailPage({ params }: PageProps<"/history/[id]">) {
   return (
-    <main className="page">
+    <main className="page page-narrow">
       <Suspense fallback={<div className="skeleton" />}>
         <DetailForId params={params} />
       </Suspense>

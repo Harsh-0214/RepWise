@@ -110,3 +110,25 @@ def test_progress_is_private(make_client: MakeClient) -> None:
     assert ben.get(f"/progress/exercise/{secret['id']}").status_code == 404
     assert ben.get("/progress/exercises").json() == []
     assert ben.get("/progress/volume").json() == []
+    assert ben.get("/progress/records").json() == []
+
+
+def test_recent_records(make_client: MakeClient, api_db: psycopg.Connection) -> None:
+    client = make_client("ana@example.com")
+    squat = exercise_id(client, "Back Squat")
+    bench = exercise_id(client, "Barbell Bench Press")
+    log_workout(client, [(squat, 100, 5, False), (bench, 60, 8, False)], days_ago=10, db=api_db)
+    log_workout(client, [(squat, 105, 5, False), (bench, 55, 8, False)], days_ago=5, db=api_db)
+    log_workout(client, [(bench, 62.5, 8, False)])
+
+    records = client.get("/progress/records").json()
+
+    # Newest first; the first session of each lift and the lighter bench day are not records.
+    assert [(r["name"], r["weight_kg"], r["reps"]) for r in records] == [
+        ("Barbell Bench Press", 62.5, 8),
+        ("Back Squat", 105, 5),
+    ]
+    assert records[1]["estimated_1rm_kg"] == 122.5
+    assert records[1]["previous_best_kg"] == 116.7
+    assert len(client.get("/progress/records", params={"limit": 1}).json()) == 1
+    assert client.get("/progress/records", params={"limit": 0}).status_code == 422

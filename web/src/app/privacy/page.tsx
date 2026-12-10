@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy · Repwise" };
 // Plain-language privacy page. Health data is sensitive, so say clearly what we keep and why.
 export default function PrivacyPage() {
   return (
-    <main className="page">
+    <main className="page page-narrow">
       <h1>Privacy</h1>
       <p>Repwise is a personal project. Here is exactly what it does with your data.</p>
       <h2>What we store</h2>

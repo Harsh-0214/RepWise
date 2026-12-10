@@ -8,7 +8,14 @@ from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 
 from app.auth import CurrentUser, Db
-from app.progress import SetRecord, best_set, estimate_1rm, personal_records, volume_kg
+from app.progress import (
+    SetRecord,
+    best_set,
+    estimate_1rm,
+    personal_records,
+    record_breaks,
+    volume_kg,
+)
 
 router = APIRouter(prefix="/progress", tags=["progress"])
 
@@ -48,6 +55,19 @@ class LoggedExercise(BaseModel):
     last_done: datetime
 
 
+class RecentRecord(BaseModel):
+    """A new best estimated 1RM, for the "recent records" list on the home screen."""
+
+    exercise_id: int
+    name: str
+    workout_id: int
+    date: date
+    weight_kg: float
+    reps: int
+    estimated_1rm_kg: float
+    previous_best_kg: float
+
+
 class WeekVolume(BaseModel):
     week_start: date  # Monday
     muscle_group: str
@@ -72,6 +92,57 @@ def logged_exercises(user: CurrentUser, db: Db) -> list[LoggedExercise]:
         (user.id,),
     ).fetchall()
     return [LoggedExercise(**row) for row in rows]
+
+
+@router.get("/records")
+def recent_records(
+    user: CurrentUser, db: Db, limit: Annotated[int, Query(ge=1, le=20)] = 5
+) -> list[RecentRecord]:
+    """The user's most recent personal records (new best estimated 1RM), newest first."""
+    rows = db.execute(
+        """
+        SELECT s.exercise_id, e.name, w.id AS workout_id,
+               (w.started_at AT TIME ZONE %s)::date AS day,
+               s.weight_kg, s.reps, s.is_warmup
+        FROM workout_sets s
+        JOIN workouts w ON w.id = s.workout_id
+        JOIN exercises e ON e.id = s.exercise_id
+        WHERE w.user_id = %s AND w.ended_at IS NOT NULL
+        ORDER BY s.exercise_id, w.started_at, s.completed_at, s.id
+        """,
+        (user.timezone, user.id),
+    ).fetchall()
+
+    # exercise -> workout -> sets, keeping the date order from the query.
+    grouped: dict[int, dict[int, list[SetRecord]]] = defaultdict(lambda: defaultdict(list))
+    info: dict[int, date] = {}
+    names: dict[int, str] = {}
+    for row in rows:
+        grouped[row["exercise_id"]][row["workout_id"]].append(
+            SetRecord(float(row["weight_kg"]), row["reps"], row["is_warmup"])
+        )
+        names[row["exercise_id"]] = row["name"]
+        info[row["workout_id"]] = row["day"]
+
+    found: list[RecentRecord] = []
+    for exercise_id, by_workout in grouped.items():
+        workout_ids = list(by_workout)
+        for brk in record_breaks(list(by_workout.values())):
+            workout_id = workout_ids[brk.session_index]
+            found.append(
+                RecentRecord(
+                    exercise_id=exercise_id,
+                    name=names[exercise_id],
+                    workout_id=workout_id,
+                    date=info[workout_id],
+                    weight_kg=brk.best.weight_kg,
+                    reps=brk.best.reps,
+                    estimated_1rm_kg=brk.estimated_1rm_kg,
+                    previous_best_kg=brk.previous_best_kg,
+                )
+            )
+    found.sort(key=lambda r: (r.date, r.workout_id), reverse=True)
+    return found[:limit]
 
 
 @router.get("/exercise/{exercise_id}")

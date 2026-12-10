@@ -86,3 +86,55 @@ export const SparkIcon = (p: IconProps) => (
     <path d="M12 8.5 13.2 10.8 15.5 12 13.2 13.2 12 15.5 10.8 13.2 8.5 12 10.8 10.8z" />
   </Svg>
 );
+
+export const FlameIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 21c-3.9 0-7-2.8-7-6.6 0-2.6 1.4-4.4 3-6 .2 1.6 1 2.8 2.2 3.4C10 8.6 11.6 5.4 14.5 3c-.3 2.9.9 4.7 2.4 6.3 1.4 1.5 2.1 3 2.1 5.1 0 3.8-3.1 6.6-7 6.6Z" />
+    <path d="M12 21c-1.7 0-3-1.2-3-2.8 0-1.5 1.2-2.6 2.2-3.7.3 1 .9 1.6 1.8 1.9.4-.9 1-1.6 1.8-2.2.2 1.1 1.2 2.2 1.2 3.9 0 1.7-1.3 2.9-3 2.9Z" />
+  </Svg>
+);
+
+export const TrophyIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8.5 20h7M9.5 17h5v3h-5z" />
+  </Svg>
+);
+
+export const TimerIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="13.5" r="7" />
+    <path d="M12 9.5v4l2.5 1.5M9.5 3h5M12 3v3.5" />
+  </Svg>
+);
+
+export const CloudOffIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 3l18 18M8.5 7.6A5.5 5.5 0 0 1 17 11h.5a3.5 3.5 0 0 1 2.4 6M16 18H7a4 4 0 0 1-1.4-7.8" />
+  </Svg>
+);
+
+export const ShieldIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3 5 6v5.5c0 4.3 3 7.8 7 9.5 4-1.7 7-5.2 7-9.5V6z" />
+    <path d="m9 12 2.2 2.2L15.5 10" />
+  </Svg>
+);
+
+export const LayersIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="m12 4 8.5 4.5L12 13 3.5 8.5z" />
+    <path d="m3.5 12.5 8.5 4.5 8.5-4.5M3.5 16.5 12 21l8.5-4.5" />
+  </Svg>
+);
+
+export const ArrowIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Svg>
+);
+
+export const GithubIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" />
+  </Svg>
+);

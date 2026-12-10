@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AuthProvider } from "@/components/AuthProvider";
 import { BottomNav } from "@/components/BottomNav";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { Sidebar } from "@/components/Sidebar";
 import "./globals.css";
 
 // Archivo is a variable font with a width axis: the same family gives us wide, heavy
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           {/* The nav reads the current URL, which is request-time data on dynamic routes. */}
           <Suspense fallback={null}>
+            <Sidebar />
             <BottomNav />
           </Suspense>
           <ServiceWorker />
