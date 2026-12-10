@@ -1,0 +1,7 @@
+# Runtime dependencies for the API. Pinned so every machine and CI get the same versions.
+fastapi==0.167.0
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.10
