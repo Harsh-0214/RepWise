@@ -4,14 +4,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
-import { DumbbellIcon, HistoryIcon, HomeIcon, ListIcon, UserIcon } from "./icons";
+import { DumbbellIcon, HeartIcon, HistoryIcon, HomeIcon, UserIcon } from "./icons";
 import styles from "./BottomNav.module.css";
 
 const TABS = [
   { href: "/", label: "Home", Icon: HomeIcon, also: [] as string[] },
-  { href: "/workout", label: "Workout", Icon: DumbbellIcon, also: ["/templates"] },
+  { href: "/workout", label: "Workout", Icon: DumbbellIcon, also: ["/templates", "/exercises"] },
   { href: "/history", label: "History", Icon: HistoryIcon, also: ["/progress"] },
-  { href: "/exercises", label: "Exercises", Icon: ListIcon, also: [] },
+  { href: "/health", label: "Health", Icon: HeartIcon, also: [] },
   { href: "/profile", label: "Profile", Icon: UserIcon, also: ["/privacy"] },
 ];
 
