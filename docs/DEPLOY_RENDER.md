@@ -45,7 +45,7 @@ Do the steps in this order, because each one needs a URL or string from the one 
 Your Vercel project `repwise` is already linked to this repo. In Vercel, open **repwise > Settings**:
 
 1. **Build and Deployment > Root Directory** must be `web`.
-2. **Environment Variables:** add `NEXT_PUBLIC_API_URL` = your Render URL (no trailing slash), for Production and Preview.
+2. **Environment Variables:** add `API_URL` = your Render URL (no trailing slash), for Production and Preview. The web app forwards `/api/...` requests there.
 3. **Deployments:** redeploy the latest `main` deployment so it picks up the variable.
 4. **Deployment Protection:** if visitors are asked to log in to Vercel, set Vercel Authentication to apply to preview deployments only, so your production URL is public.
 

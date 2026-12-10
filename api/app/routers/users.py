@@ -1,0 +1,88 @@
+"""The signed-in user's own account: read, update, export everything, delete everything."""
+
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Response, status
+from pydantic import BaseModel, Field
+
+from app.auth import SESSION_COOKIE, CurrentUser, Db, User
+from app.security import verify_password
+
+router = APIRouter(prefix="/me", tags=["account"])
+
+
+class UpdateMeRequest(BaseModel):
+    """Every field is optional: send only what changes."""
+
+    display_name: str | None = Field(default=None, min_length=1, max_length=50)
+    units: Literal["kg", "lb"] | None = None
+    timezone: str | None = Field(default=None, max_length=64)
+    goal: Literal["strength", "muscle", "fat_loss", "general"] | None = None
+
+
+class DeleteMeRequest(BaseModel):
+    password: str = Field(max_length=128)
+
+
+@router.get("")
+def get_me(user: CurrentUser) -> User:
+    return user
+
+
+@router.patch("")
+def update_me(body: UpdateMeRequest, user: CurrentUser, db: Db) -> User:
+    if body.timezone is not None:
+        # Postgres already knows every IANA time zone name, so ask it instead of adding a library.
+        known = db.execute(
+            "SELECT 1 FROM pg_timezone_names WHERE name = %s", (body.timezone,)
+        ).fetchone()
+        if not known:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "timezone: unknown time zone"
+            )
+
+    # COALESCE(new, old) keeps the old value for any field that wasn't sent.
+    row = db.execute(
+        """
+        UPDATE users SET
+            display_name = COALESCE(%s, display_name),
+            units        = COALESCE(%s, units),
+            timezone     = COALESCE(%s, timezone),
+            goal         = COALESCE(%s, goal),
+            updated_at   = now()
+        WHERE id = %s
+        RETURNING id, email, display_name, units, timezone, goal
+        """,
+        (
+            body.display_name.strip() if body.display_name else None,
+            body.units,
+            body.timezone,
+            body.goal,
+            user.id,
+        ),
+    ).fetchone()
+    return User(**row)
+
+
+@router.get("/export")
+def export_my_data(user: CurrentUser, db: Db) -> dict:
+    """Everything stored about the user, as one JSON document they can download."""
+    custom_exercises = db.execute(
+        "SELECT id, name, muscle_group, equipment, created_at FROM exercises "
+        "WHERE owner_user_id = %s ORDER BY id",
+        (user.id,),
+    ).fetchall()
+    return {
+        "account": user.model_dump(),
+        "custom_exercises": custom_exercises,
+    }
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+def delete_me(body: DeleteMeRequest, response: Response, user: CurrentUser, db: Db) -> None:
+    """Delete the account and, through ON DELETE CASCADE, every row that belongs to it."""
+    row = db.execute("SELECT password_hash FROM users WHERE id = %s", (user.id,)).fetchone()
+    if not verify_password(body.password, row["password_hash"]):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Wrong password")
+    db.execute("DELETE FROM users WHERE id = %s", (user.id,))
+    response.delete_cookie(SESSION_COOKIE, path="/")

@@ -23,6 +23,8 @@ services:
       # Inside Docker the database host is the service name "db", not localhost.
       DATABASE_URL: postgresql://repwise:repwise@db:5432/repwise
       CORS_ORIGINS: http://localhost:3000
+      # Local dev runs over plain http, so the session cookie can't be HTTPS-only here.
+      COOKIE_SECURE: "false"
     ports:
       - "8000:8000"
     depends_on:

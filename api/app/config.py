@@ -8,6 +8,10 @@ from dataclasses import dataclass
 class Settings:
     database_url: str
     cors_origins: list[str]
+    # Secure cookies are only sent over HTTPS. Keep this on in production; local dev over
+    # plain http can turn it off with COOKIE_SECURE=false.
+    cookie_secure: bool
+    session_days: int
 
 
 def get_settings() -> Settings:
@@ -22,4 +26,6 @@ def get_settings() -> Settings:
             for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
             if origin.strip()
         ],
+        cookie_secure=os.getenv("COOKIE_SECURE", "true").lower() != "false",
+        session_days=int(os.getenv("SESSION_DAYS", "30")),
     )

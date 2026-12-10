@@ -1,14 +1,9 @@
-import { ApiStatus } from "@/components/ApiStatus";
-import styles from "./page.module.css";
+import { Home } from "@/components/Home";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <main className={styles.main}>
-      <h1 className={styles.title}>Repwise</h1>
-      <p className={styles.tagline}>
-        Log your lifts and health, and get a weekly coach report. Coming soon.
-      </p>
-      <ApiStatus />
+    <main className="page">
+      <Home />
     </main>
   );
 }

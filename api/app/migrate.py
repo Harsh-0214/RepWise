@@ -34,6 +34,9 @@ def apply_migrations(conn: psycopg.Connection, migrations_dir: Path = MIGRATIONS
     conn.commit()
 
     applied = {row[0] for row in conn.execute("SELECT version FROM schema_migrations").fetchall()}
+    # End the read's transaction, so each migration below runs in a real transaction of its
+    # own (inside an open one, psycopg would use a savepoint and nothing would be committed yet).
+    conn.commit()
     files = [path.name for path in migrations_dir.glob("*.sql")]
     to_apply = pending_migrations(files, applied)
 
