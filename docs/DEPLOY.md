@@ -1,23 +1,29 @@
-# Deploying Repwise to Google Cloud
+# Deploying Repwise
 
-Everything runs in one GCP project in **us-central1**, using the Always Free tier:
+Goal: **$0 a month.** The web app goes on Vercel's free Hobby plan. The API and database go on Google Cloud's Always Free tier in **us-central1**.
 
 | Piece | Where | Free tier |
 |---|---|---|
-| Web (Next.js) | Cloud Run service `repwise-web` | 2M requests/month across Cloud Run |
-| API (FastAPI) | Cloud Run service `repwise-api` | same |
+| Web (Next.js) | Vercel, Hobby plan | Free for personal projects |
+| API (FastAPI) | Cloud Run service `repwise-api` | 2M requests/month |
 | Database (Postgres 17) | Docker on an e2-micro VM `repwise-db` | 1 e2-micro + 30 GB standard disk in us-west1, us-central1 or us-east1 |
-| Docker images | Artifact Registry | 0.5 GB storage |
-| DB password, DB URL | Secret Manager | 6 secret versions |
+| API Docker image | Artifact Registry | 0.5 GB storage |
+| Database URL | Secret Manager | 6 secret versions |
 
-## Costs to watch
+## Staying at $0 on Google Cloud
 
-- **A billing account is required** even for the free tier. New accounts get a free trial credit.
-- **Set a budget alert first** (step 1). It costs nothing and emails you before anything gets expensive.
-- **The VM's disk must be "Standard persistent disk".** The console's default ("Balanced") is not free (about $3/month for 30 GB).
-- **The VM gets no external IP.** An external IPv4 costs about $3.65/month. Without one, you SSH in through Google's IAP tunnel and the VM pulls images over Private Google Access (both free).
-- **Artifact Registry** is free up to 0.5 GB. Each deploy adds an image, so the cleanup policy in step 3 deletes old ones.
-- Use only the three free regions above. Everything below uses us-central1.
+- **Google needs a credit card on file**, even for the free tier. You won't be charged as long as you stay inside the limits above, and this guide does.
+- **A budget alert is step 1.** It emails you as soon as anything starts costing money, even a few cents, so you can stop it right away. It's only a warning, though: Google doesn't stop services automatically when you hit it.
+- **These settings keep you inside the free tier. Don't change them:**
+  - Region **us-central1** for everything.
+  - The VM is an **e2-micro** with a **Standard persistent disk** of 30 GB or less. The console's default "Balanced" disk costs about $3 a month.
+  - The VM has **no external IP**, which would cost about $3.65 a month. You SSH in through Google's free IAP tunnel instead.
+  - Cloud Run has `--max-instances=1`, so traffic can't scale it up into paid usage.
+  - Artifact Registry keeps only the 2 newest images, so storage stays under 0.5 GB.
+- Don't create Cloud SQL, load balancers, Cloud NAT or static IPs. None of them are free.
+- Once a month, check **Billing > Reports** in the console. It should show $0.00.
+
+The web app's `web/Dockerfile` is kept, so the web app can move to Cloud Run later if you want everything on GCP.
 
 Install the [gcloud CLI](https://cloud.google.com/sdk/docs/install) and Docker first. Commands assume a Mac/Linux shell.
 
@@ -31,7 +37,7 @@ gcloud config set compute/region us-central1
 gcloud config set compute/zone us-central1-a
 ```
 
-In the console: **Billing** > link the project to your billing account, then **Billing > Budgets & alerts** > create a budget of $1 with email alerts.
+In the console: **Billing** > link the project to your billing account (this is where the card goes). Then **Billing > Budgets & alerts** > create a budget of **$1** with alert thresholds at 1%, 50% and 100%, so you get an email the moment anything costs money.
 
 ```bash
 gcloud services enable run.googleapis.com compute.googleapis.com \
@@ -89,7 +95,7 @@ gcloud compute instances describe repwise-db --format='value(networkInterfaces[0
 ```bash
 gcloud artifacts repositories create repwise --repository-format=docker --location=us-central1
 gcloud artifacts repositories set-cleanup-policies repwise --location=us-central1 \
-  --policy=<(echo '[{"name":"keep-3","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":3}},
+  --policy=<(echo '[{"name":"keep-2","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":2}},
                     {"name":"delete-old","action":{"type":"Delete"},"condition":{"olderThan":"1d"}}]')
 gcloud auth configure-docker us-central1-docker.pkg.dev
 ```
@@ -120,34 +126,33 @@ gcloud run deploy repwise-api --image=$REG/api \
   --network=default --subnet=default --vpc-egress=private-ranges-only \
   --set-secrets=DATABASE_URL=database-url:latest \
   --set-env-vars=CORS_ORIGINS=http://localhost:3000 \
-  --max-instances=2
+  --max-instances=1
 ```
 
-`--network/--subnet` (Direct VPC egress) is how Cloud Run reaches the VM's internal IP. `--max-instances=2` caps how far it can scale (and cost). The container runs migrations on start, then serves.
+`--network/--subnet` (Direct VPC egress) is how Cloud Run reaches the VM's internal IP. `--max-instances=1` keeps it inside the free tier. The container runs migrations on start, then serves.
 
 Check it: open `<API URL>/health` and you should see `{"status":"ok"}`.
 
-## 6. Web on Cloud Run
+## 6. Web on Vercel
 
-`NEXT_PUBLIC_API_URL` is baked in at build time, so pass the API URL from step 5:
+Your Vercel project `repwise` is already linked to this repo. In Vercel, open **repwise > Settings**:
 
-```bash
-docker build --platform linux/amd64 \
-  --build-arg NEXT_PUBLIC_API_URL=<API URL> \
-  -t $REG/web ./web && docker push $REG/web
+1. **Build and Deployment > Root Directory** must be `web`.
+2. **Environment Variables**: add `NEXT_PUBLIC_API_URL` = the API URL from step 5 (no trailing slash), for Production and Preview.
+3. **Deployments**: redeploy the latest `main` deployment so it picks up the variable.
+4. **Deployment Protection**: if visitors are asked to log in to Vercel, set Vercel Authentication to apply to preview deployments only, so the production URL is public.
 
-gcloud run deploy repwise-web --image=$REG/web --allow-unauthenticated --max-instances=2
-```
+Every push to `main` redeploys the web app automatically, and every pull request gets a preview link.
 
 ## 7. Connect them
 
 ```bash
 gcloud run services update repwise-api \
-  --update-env-vars=CORS_ORIGINS='http://localhost:3000,<WEB URL>'
+  --update-env-vars=CORS_ORIGINS='http://localhost:3000,https://<your-app>.vercel.app'
 ```
 
-Open the web URL. It should say **API is up**.
+Open your Vercel URL. It should say **API is up**.
 
 ## Redeploying
 
-Repeat the `docker build`, `docker push` and `gcloud run deploy` lines for whichever service changed. Automating this from GitHub Actions comes in a later milestone.
+The web app redeploys on its own. For the API, repeat the `docker build`, `docker push` and `gcloud run deploy` lines from step 5. Automating this from GitHub Actions comes in a later milestone.

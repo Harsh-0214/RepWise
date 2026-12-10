@@ -40,7 +40,7 @@ Rule for the whole build: you must be able to explain every file. Use Claude Cod
 | Tests | PyTest (API), Node.js built-in test runner `node:test` (UI logic) | Most student projects have none, so this stands out |
 | CI | GitHub Actions: lint, type-check, tests on every pull request | Same tool as MoneyPrinter |
 | Local dev | Docker Compose (api + postgres) | Reproducible setup, one command |
-| Hosting | GCP: Cloud Run for web and API, Compute Engine VM for Postgres | GCP is on your resume and everything fits the Always Free tier |
+| Hosting | Web on Vercel (Hobby); API on GCP Cloud Run; Postgres on a GCP Compute Engine e2-micro VM | $0 a month on free tiers; GCP and Docker are on your resume |
 | Monitoring | GCP Cloud Logging for errors, Grafana dashboard over usage queries in Postgres | Grafana is on your resume and gives you real usage numbers |
 
 Keep the API separate from Next.js (do not put the business logic in Next.js route handlers). A separate backend is what makes this look like a real backend project.
@@ -50,7 +50,7 @@ Keep the API separate from Next.js (do not put the business logic in Next.js rou
 ```
 Phone / browser (PWA)
    Next.js app  ──HTTPS──>  FastAPI service  ──>  PostgreSQL
-   (Cloud Run)              (Cloud Run)              (Docker on GCP VM)
+   (Vercel)                 (GCP Cloud Run)          (Docker on GCP VM)
                                    │
                                    └──>  Anthropic API (coach only)
 ```
@@ -123,7 +123,7 @@ Assume part-time work. Each milestone ends with something deployed, not just cod
 
 | # | Milestone | Done when |
 |---|---|---|
-| 0 | Setup | Repo, monorepo folders (`web/`, `api/`), Docker Compose, CI running, "hello" deployed to GCP (Cloud Run), `CLAUDE.md` in the repo |
+| 0 | Setup | Repo, monorepo folders (`web/`, `api/`), Docker Compose, CI running, "hello" deployed (web on Vercel, API on Cloud Run), `CLAUDE.md` in the repo |
 | 1 | Auth and exercise library | Register, log in, seeded exercises, protected routes, tests for auth and user isolation |
 | 2 | Workout logging (core) | Start a workout, add exercises, log sets fast, rest timer, finish and save |
 | 3 | History and progress | Workout history, per-exercise PRs and est. 1RM, volume chart |

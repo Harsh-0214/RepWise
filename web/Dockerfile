@@ -1,5 +1,5 @@
-# Image for the web app on Cloud Run. Two stages: build with all dev tools, then run with only
-# the small standalone server Next.js produces.
+# Optional image for running the web app on Cloud Run. The app is hosted on Vercel, which doesn't use this. Two
+# stages: build with all dev tools, then run with only the small standalone server Next.js produces.
 
 FROM node:22-slim AS build
 WORKDIR /app

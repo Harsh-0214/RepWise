@@ -16,7 +16,7 @@ A gym and health tracker you can install on your phone: log workouts and health 
 | Tests | PyTest |
 | CI | GitHub Actions |
 | Local dev | Docker Compose |
-| Hosting | Google Cloud: Cloud Run (web and API), Postgres in Docker on a Compute Engine VM |
+| Hosting | Web on Vercel; API on Google Cloud Run; Postgres in Docker on a Google Compute Engine VM (all free tiers) |
 
 ## How it fits together
 
@@ -25,7 +25,7 @@ Phone / browser
    │
    ▼
 Next.js web app  ──HTTPS──▶  FastAPI API  ──SQL──▶  PostgreSQL
-(Cloud Run)                  (Cloud Run)            (Docker on a GCP VM)
+(Vercel)                     (GCP Cloud Run)        (Docker on a GCP VM)
 ```
 
 The API is its own service instead of living inside Next.js, so all business logic, auth and data access sit in one tested Python backend.
@@ -104,7 +104,7 @@ All settings come from environment variables, listed with safe local values in [
 
 ## Deploy
 
-Step-by-step guide for Google Cloud, including what to watch so it stays free: [docs/DEPLOY.md](docs/DEPLOY.md).
+Step-by-step guide for Vercel and Google Cloud, set up to cost $0 a month: [docs/DEPLOY.md](docs/DEPLOY.md). The web app redeploys on Vercel automatically on every push to `main`.
 
 ## Roadmap
 
